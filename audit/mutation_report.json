@@ -1,0 +1,152 @@
+{
+  "mutants_total": 24,
+  "detected": 24,
+  "detection_rate": 1.0,
+  "elapsed_sec": 3.18,
+  "results": [
+    {
+      "id": "planner-floor-quota",
+      "file": "ring_planner.py",
+      "test_class": "PlannerTests",
+      "detected": true
+    },
+    {
+      "id": "planner-ignore-interlock",
+      "file": "ring_planner.py",
+      "test_class": "PlannerTests",
+      "detected": true
+    },
+    {
+      "id": "planner-deferred-empty",
+      "file": "ring_planner.py",
+      "test_class": "PlannerTests",
+      "detected": true
+    },
+    {
+      "id": "planner-no-fraction-validation",
+      "file": "ring_planner.py",
+      "test_class": "PlannerTests",
+      "detected": true
+    },
+    {
+      "id": "planner-wave-overlap",
+      "file": "ring_planner.py",
+      "test_class": "PlannerTests",
+      "detected": true
+    },
+    {
+      "id": "guard-skip-abi",
+      "file": "manifest_guard.py",
+      "test_class": "ManifestTests",
+      "detected": true
+    },
+    {
+      "id": "guard-skip-signature",
+      "file": "manifest_guard.py",
+      "test_class": "ManifestTests",
+      "detected": true
+    },
+    {
+      "id": "guard-skip-digest",
+      "file": "manifest_guard.py",
+      "test_class": "ManifestTests",
+      "detected": true
+    },
+    {
+      "id": "guard-skip-required-fields",
+      "file": "manifest_guard.py",
+      "test_class": "ManifestTests",
+      "detected": true
+    },
+    {
+      "id": "guard-verify-always-true",
+      "file": "manifest_guard.py",
+      "test_class": "ManifestTests",
+      "detected": true
+    },
+    {
+      "id": "guard-accept-empty-abi-matrix",
+      "file": "manifest_guard.py",
+      "test_class": "ManifestTests",
+      "detected": true
+    },
+    {
+      "id": "watcher-limit-40pct",
+      "file": "health_watcher.py",
+      "test_class": "WatcherTests",
+      "detected": true
+    },
+    {
+      "id": "watcher-ge-instead-of-gt",
+      "file": "health_watcher.py",
+      "test_class": "WatcherTests",
+      "detected": true
+    },
+    {
+      "id": "watcher-no-min-samples",
+      "file": "health_watcher.py",
+      "test_class": "WatcherTests",
+      "detected": true
+    },
+    {
+      "id": "watcher-watchdog-limit-huge",
+      "file": "health_watcher.py",
+      "test_class": "WatcherTests",
+      "detected": true
+    },
+    {
+      "id": "watcher-promote-always",
+      "file": "health_watcher.py",
+      "test_class": "WatcherTests",
+      "detected": true
+    },
+    {
+      "id": "watcher-reset-keeps-halt",
+      "file": "health_watcher.py",
+      "test_class": "WatcherTests",
+      "detected": true
+    },
+    {
+      "id": "rollback-allow-skip-flashing",
+      "file": "rollback_mgr.py",
+      "test_class": "RollbackTests",
+      "detected": true
+    },
+    {
+      "id": "rollback-no-idempotency",
+      "file": "rollback_mgr.py",
+      "test_class": "RollbackTests",
+      "detected": true
+    },
+    {
+      "id": "rollback-verified-no-flip",
+      "file": "rollback_mgr.py",
+      "test_class": "RollbackTests",
+      "detected": true
+    },
+    {
+      "id": "rollback-restores-target",
+      "file": "rollback_mgr.py",
+      "test_class": "RollbackTests",
+      "detected": true
+    },
+    {
+      "id": "rollback-terminal-reopen",
+      "file": "rollback_mgr.py",
+      "test_class": "RollbackTests",
+      "detected": true
+    },
+    {
+      "id": "rollback-target-equals-origin",
+      "file": "rollback_mgr.py",
+      "test_class": "RollbackTests",
+      "detected": true
+    },
+    {
+      "id": "rollback-unknown-gateway-ok",
+      "file": "rollback_mgr.py",
+      "test_class": "RollbackTests",
+      "detected": true
+    }
+  ]
+}

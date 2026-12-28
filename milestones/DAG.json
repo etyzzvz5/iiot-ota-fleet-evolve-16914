@@ -1,0 +1,38 @@
+{
+  "milestones": [
+    {
+      "id": "m1",
+      "title": "V1 baseline plus deterministic seed fleet",
+      "depends_on": [],
+      "checkpoint_dir": "checkpoints/m1",
+      "checkpoint_script": "verify.sh"
+    },
+    {
+      "id": "m2",
+      "title": "Canary ring planner with interlock deferral",
+      "depends_on": [
+        "m1"
+      ],
+      "checkpoint_dir": "checkpoints/m2",
+      "checkpoint_script": "verify.sh"
+    },
+    {
+      "id": "m3",
+      "title": "Planner plus Ed25519 and ABI manifest gate",
+      "depends_on": [
+        "m2"
+      ],
+      "checkpoint_dir": "checkpoints/m3",
+      "checkpoint_script": "verify.sh"
+    },
+    {
+      "id": "m4",
+      "title": "Full evolution: auto-halt and A/B rollback included",
+      "depends_on": [
+        "m3"
+      ],
+      "checkpoint_dir": "checkpoints/m4",
+      "checkpoint_script": "verify.sh"
+    }
+  ]
+}

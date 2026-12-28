@@ -1,0 +1,9 @@
+{
+  "id": "m2",
+  "title": "Canary ring planner with interlock deferral",
+  "patch": "m2.patch",
+  "verify": "verify.sh",
+  "tests": [
+    "tests.test_outputs.PlannerTests"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "nop": {
+    "exit_code": 1,
+    "elapsed_sec": 0.14
+  },
+  "oracle": {
+    "exit_code": 0,
+    "elapsed_sec": 0.28
+  },
+  "alt_impl": {
+    "exit_code": 0,
+    "elapsed_sec": 4.81
+  },
+  "seed_digest": "f094933fbbcc0b306053bcb30118e928d7574d04c85335c4496d9b361a9fdc15",
+  "compileall_exit": 0,
+  "ruff_exit": 0,
+  "docker_daemon": false,
+  "benchmark": {
+    "eligible_total": 278,
+    "deferred_interlock": 42,
+    "wave_sizes": [
+      14,
+      56,
+      208
+    ],
+    "quotas": [
+      14,
+      70,
+      278
+    ],
+    "plan_waves_avg_ms": 0.131,
+    "ed25519_verify_avg_ms": 6.388
+  },
+  "run_mutants.py": {
+    "exit_code": 0,
+    "elapsed_sec": 3.23,
+    "stdout": "{\"mutants_total\": 24, \"detected\": 24, \"detection_rate\": 1.0, \"elapsed_sec\": 3.18}"
+  },
+  "run_negative_controls.py": {
+    "exit_code": 0,
+    "elapsed_sec": 0.73,
+    "stdout": "{\"nop_baseline\": {\"exit_code\": 1, \"failed_count\": 16}, \"partial_planner_only\": {\"exit_code\": 1, \"failed_count\": 11}, \"shortcut_skip_signature_gate\": {\"exit_code\": 1, \"failed_count\": 5}, \"stub_ignore_interlock\": {\"exit_code\": 1, \"failed_count\": 2}}"
+  },
+  "milestones_exit": 0,
+  "licenses_exit": 0,
+  "licenses_stdout_tail": [
+    "  None",
+    "",
+    "[Ecosystem Summary]",
+    "  python: 26",
+    "  repository: 1"
+  ]
+}

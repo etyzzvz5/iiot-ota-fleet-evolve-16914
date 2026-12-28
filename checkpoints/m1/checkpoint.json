@@ -1,0 +1,10 @@
+{
+  "id": "m1",
+  "title": "V1 baseline plus deterministic seed fleet",
+  "patch": "m1.patch",
+  "verify": "verify.sh",
+  "tests": [
+    "tests.test_outputs.ApiParityTests.test_seed_reproducible",
+    "tests.test_outputs.ApiParityTests.test_v1_gateways_shape"
+  ]
+}

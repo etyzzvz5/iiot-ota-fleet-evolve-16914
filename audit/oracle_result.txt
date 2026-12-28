@@ -1,0 +1,46 @@
+command: python3 -m unittest discover -s tests -v
+patch: solution/reference.patch
+exit_code: 0
+elapsed_sec: 0.28
+
+test_planner_on_unseen_fleet_shape (test_anti_cheat.ShortcutResistanceTests.test_planner_on_unseen_fleet_shape) ... ok
+test_rollback_unknown_gateway_rejected (test_anti_cheat.ShortcutResistanceTests.test_rollback_unknown_gateway_rejected) ... ok
+test_signature_from_other_key_rejected (test_anti_cheat.ShortcutResistanceTests.test_signature_from_other_key_rejected) ... ok
+test_terminal_state_is_final (test_anti_cheat.ShortcutResistanceTests.test_terminal_state_is_final) ... ok
+test_watcher_counts_only_recorded_samples (test_anti_cheat.ShortcutResistanceTests.test_watcher_counts_only_recorded_samples) ... ok
+test_alt_patch_scope (test_isolation.IsolationTests.test_alt_patch_scope) ... ok
+test_app_does_not_import_tests (test_isolation.IsolationTests.test_app_does_not_import_tests) ... ok
+test_evolved_modules_stdlib_only (test_isolation.IsolationTests.test_evolved_modules_stdlib_only) ... ok
+test_no_network_or_process_escapes (test_isolation.IsolationTests.test_no_network_or_process_escapes) ... ok
+test_no_secret_shaped_strings_in_app (test_isolation.IsolationTests.test_no_secret_shaped_strings_in_app) ... ok
+test_reference_patch_scope (test_isolation.IsolationTests.test_reference_patch_scope) ... ok
+test_manifest_endpoint_422_before_dispatch (test_outputs.ApiParityTests.test_manifest_endpoint_422_before_dispatch) ... ok
+test_seed_reproducible (test_outputs.ApiParityTests.test_seed_reproducible) ... ok
+test_v1_gateways_shape (test_outputs.ApiParityTests.test_v1_gateways_shape) ... ok
+test_abi_mismatch_rejected_422 (test_outputs.ManifestTests.test_abi_mismatch_rejected_422) ... ok
+test_malformed_digest_and_missing_field_rejected (test_outputs.ManifestTests.test_malformed_digest_and_missing_field_rejected) ... ok
+test_rfc8032_vector (test_outputs.ManifestTests.test_rfc8032_vector) ... ok
+test_tampered_manifest_rejected_422 (test_outputs.ManifestTests.test_tampered_manifest_rejected_422) ... ok
+test_valid_manifest_accepted (test_outputs.ManifestTests.test_valid_manifest_accepted) ... ok
+test_deterministic (test_outputs.PlannerTests.test_deterministic) ... ok
+test_interlock_never_scheduled (test_outputs.PlannerTests.test_interlock_never_scheduled) ... ok
+test_invalid_fractions_rejected (test_outputs.PlannerTests.test_invalid_fractions_rejected) ... ok
+test_quotas_exact (test_outputs.PlannerTests.test_quotas_exact) ... ok
+test_three_cumulative_waves (test_outputs.PlannerTests.test_three_cumulative_waves) ... ok
+test_waves_disjoint_and_complete (test_outputs.PlannerTests.test_waves_disjoint_and_complete) ... ok
+test_16_concurrent_updates_consistent (test_outputs.RollbackTests.test_16_concurrent_updates_consistent) ... ok
+test_begin_idempotent_per_key (test_outputs.RollbackTests.test_begin_idempotent_per_key) ... ok
+test_illegal_transitions_rejected (test_outputs.RollbackTests.test_illegal_transitions_rejected) ... ok
+test_rollback_restores_slot (test_outputs.RollbackTests.test_rollback_restores_slot) ... ok
+test_unknown_gateway_rejected (test_outputs.RollbackTests.test_unknown_gateway_rejected) ... ok
+test_verified_flips_slot (test_outputs.RollbackTests.test_verified_flips_slot) ... ok
+test_exactly_4pct_does_not_halt (test_outputs.WatcherTests.test_exactly_4pct_does_not_halt) ... ok
+test_failure_rate_over_4pct_halts_and_latches (test_outputs.WatcherTests.test_failure_rate_over_4pct_halts_and_latches) ... ok
+test_healthy_ring_promotes (test_outputs.WatcherTests.test_healthy_ring_promotes) ... ok
+test_small_sample_does_not_halt (test_outputs.WatcherTests.test_small_sample_does_not_halt) ... ok
+test_watchdog_spike_halts (test_outputs.WatcherTests.test_watchdog_spike_halts) ... ok
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.162s
+
+OK

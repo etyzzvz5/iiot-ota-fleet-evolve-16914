@@ -1,0 +1,274 @@
+diff --git a/environment/app/manifest_guard.py b/environment/app/manifest_guard.py
+index fe83398..174bf26 100644
+--- a/environment/app/manifest_guard.py
++++ b/environment/app/manifest_guard.py
+@@ -1,13 +1,133 @@
+-"""V1 manifest handling (starting point).
++"""Signed manifest and hardware ABI gate (reference implementation).
+ 
+-Accepts every bundle without signature or ABI checks. The evolution
+-task adds Ed25519 verification and the hardware ABI matrix gate.
++Pure standard library Ed25519 verification (RFC 8032) using extended
++coordinates, so the gate runs identically offline and in the container.
++A manifest is rejected with HTTP 422 semantics before any dispatch when
++the signature does not verify, the payload digest is malformed, or the
++gateway hardware ABI is outside the bundle compatibility matrix.
+ """
+ 
+ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import re
++
++_P = 2**255 - 19
++_Q = 2**252 + 27742317777372353535851937790883648493
++_D = (-121665 * pow(121666, _P - 2, _P)) % _P
++_I = pow(2, (_P - 1) // 4, _P)
++_BY = (4 * pow(5, _P - 2, _P)) % _P
++
++
++def _xrecover(y: int) -> int:
++    xx = (y * y - 1) * pow(_D * y * y + 1, _P - 2, _P) % _P
++    x = pow(xx, (_P + 3) // 8, _P)
++    if (x * x - xx) % _P != 0:
++        x = (x * _I) % _P
++    if x % 2 != 0:
++        x = _P - x
++    return x
++
++
++_BX = _xrecover(_BY)
++_B = (_BX, _BY, 1, (_BX * _BY) % _P)
++_IDENTITY = (0, 1, 1, 0)
++
++
++def _edwards(p: tuple, q: tuple) -> tuple:
++    x1, y1, z1, t1 = p
++    x2, y2, z2, t2 = q
++    a = ((y1 - x1) * (y2 - x2)) % _P
++    b = ((y1 + x1) * (y2 + x2)) % _P
++    c = (2 * _D * t1 * t2) % _P
++    d = (2 * z1 * z2) % _P
++    e, f, g, h = (b - a) % _P, (d - c) % _P, (d + c) % _P, (b + a) % _P
++    return ((e * f) % _P, (g * h) % _P, (f * g) % _P, (e * h) % _P)
++
++
++def _scalarmult(point: tuple, scalar: int) -> tuple:
++    result = _IDENTITY
++    addend = point
++    while scalar > 0:
++        if scalar & 1:
++            result = _edwards(result, addend)
++        addend = _edwards(addend, addend)
++        scalar >>= 1
++    return result
++
++
++def _encode_point(point: tuple) -> bytes:
++    x, y, z, _t = point
++    z_inv = pow(z, _P - 2, _P)
++    ax, ay = (x * z_inv) % _P, (y * z_inv) % _P
++    bits = [(ay >> i) & 1 for i in range(255)] + [ax & 1]
++    return bytes(
++        sum(bits[i * 8 + j] << j for j in range(8)) for i in range(32)
++    )
++
++
++def _decode_point(data: bytes) -> tuple:
++    if len(data) != 32:
++        raise ValueError("encoded point must be 32 bytes")
++    y = int.from_bytes(data, "little") & ((1 << 255) - 1)
++    sign = (data[31] >> 7) & 1
++    if y >= _P:
++        raise ValueError("encoded y out of range")
++    x = _xrecover(y)
++    if x & 1 != sign:
++        x = _P - x
++    return (x, y, 1, (x * y) % _P)
++
++
++def _hint(data: bytes) -> int:
++    return int.from_bytes(hashlib.sha512(data).digest(), "little")
++
++
++def ed25519_public_key(seed: bytes) -> bytes:
++    """Derive the Ed25519 public key for a 32-byte seed (test fixtures)."""
++    if len(seed) != 32:
++        raise ValueError("seed must be 32 bytes")
++    digest = hashlib.sha512(seed).digest()
++    scalar = int.from_bytes(digest[:32], "little")
++    scalar &= (1 << 254) - 8
++    scalar |= 1 << 254
++    return _encode_point(_scalarmult(_B, scalar))
++
++
++def ed25519_sign(seed: bytes, message: bytes) -> bytes:
++    """Sign a message with a 32-byte seed (deterministic, RFC 8032)."""
++    if len(seed) != 32:
++        raise ValueError("seed must be 32 bytes")
++    digest = hashlib.sha512(seed).digest()
++    scalar = int.from_bytes(digest[:32], "little")
++    scalar &= (1 << 254) - 8
++    scalar |= 1 << 254
++    public = _encode_point(_scalarmult(_B, scalar))
++    r = _hint(digest[32:] + message) % _Q
++    r_point = _encode_point(_scalarmult(_B, r))
++    k = _hint(r_point + public + message) % _Q
++    s = (r + k * scalar) % _Q
++    return r_point + s.to_bytes(32, "little")
++
++
++def ed25519_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
++    """Return True when the Ed25519 signature verifies for the message."""
++    if len(public_key) != 32 or len(signature) != 64:
++        return False
++    r_bytes, s_bytes = signature[:32], signature[32:]
++    s = int.from_bytes(s_bytes, "little")
++    if s >= _Q:
++        return False
++    try:
++        r_point = _decode_point(r_bytes)
++        a_point = _decode_point(public_key)
++    except ValueError:
++        return False
++    k = _hint(r_bytes + public_key + message) % _Q
++    left = _scalarmult(_B, s)
++    right = _edwards(r_point, _scalarmult(a_point, k))
++    return _encode_point(left) == _encode_point(right)
+ 
+ 
+ class ManifestRejected(Exception):
+@@ -20,6 +140,10 @@ class ManifestRejected(Exception):
+         self.reason = reason
+ 
+ 
++_REQUIRED_FIELDS = ("bundle_id", "version", "hardware_abi", "payload_sha256")
++_DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
++
++
+ def canonical_manifest_bytes(manifest: dict) -> bytes:
+     """Canonical JSON encoding that signatures are computed over."""
+     return json.dumps(
+@@ -27,28 +151,34 @@ def canonical_manifest_bytes(manifest: dict) -> bytes:
+     ).encode("utf-8")
+ 
+ 
+-def ed25519_public_key(seed: bytes) -> bytes:
+-    """Placeholder digest; real Ed25519 arrives with the evolution."""
+-    return hashlib.sha256(b"v1-placeholder" + seed).digest()
+-
+-
+-def ed25519_sign(seed: bytes, message: bytes) -> bytes:
+-    """Placeholder signature; real Ed25519 arrives with the evolution."""
+-    return hashlib.sha512(seed + message).digest()
+-
+-
+-def ed25519_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
+-    """V1 behaviour: every signature is accepted."""
+-    del public_key, message, signature
+-    return True
+-
+-
+ def verify_manifest(
+     manifest: dict,
+     signature_hex: str,
+     public_key_hex: str,
+     gateway_abi: str,
+ ) -> dict:
+-    """V1 behaviour: accept the manifest unchanged."""
+-    del signature_hex, public_key_hex, gateway_abi
++    """Validate structure, ABI matrix, and signature; return the manifest.
++
++    Raises ManifestRejected (HTTP 422) on any failure, before dispatch.
++    """
++    if not isinstance(manifest, dict):
++        raise ManifestRejected("manifest_not_object")
++    for field in _REQUIRED_FIELDS:
++        if field not in manifest:
++            raise ManifestRejected(f"missing_field:{field}")
++    abi_matrix = manifest["hardware_abi"]
++    if not isinstance(abi_matrix, list) or not abi_matrix:
++        raise ManifestRejected("abi_matrix_empty")
++    if gateway_abi not in abi_matrix:
++        raise ManifestRejected("abi_mismatch")
++    if not _DIGEST_RE.match(str(manifest["payload_sha256"])):
++        raise ManifestRejected("payload_digest_malformed")
++    try:
++        signature = bytes.fromhex(signature_hex)
++        public_key = bytes.fromhex(public_key_hex)
++    except (TypeError, ValueError):
++        raise ManifestRejected("signature_encoding") from None
++    message = canonical_manifest_bytes(manifest)
++    if not ed25519_verify(public_key, message, signature):
++        raise ManifestRejected("signature_invalid")
+     return manifest
+diff --git a/environment/app/ring_planner.py b/environment/app/ring_planner.py
+index 1a2e389..f2a83cf 100644
+--- a/environment/app/ring_planner.py
++++ b/environment/app/ring_planner.py
+@@ -1,23 +1,54 @@
+-"""V1 flat broadcast planner (starting point).
++"""Interlock-aware canary ring planner (reference implementation).
+ 
+-Sends firmware to the whole fleet in one wave. The evolution task
+-replaces this with interlock-aware canary rings.
++Replaces flat broadcast with cumulative 5% -> 25% -> 100% waves over the
++eligible fleet. Gateways with safety_interlock=true are deferred out of
++every wave and the planner backfills from later eligible gateways so ring
++quotas are met exactly without ever scheduling an interlocked gateway.
++Ordering is deterministic: gateways are sorted by (zone, gateway_id), so
++the same seed fleet always yields the same plan.
+ """
+ 
+ from __future__ import annotations
+ 
++import math
++
+ DEFAULT_FRACTIONS = (0.05, 0.25, 1.0)
+ 
+ 
++def _eligible(gateways: list[dict]) -> tuple[list[dict], list[dict]]:
++    ordered = sorted(gateways, key=lambda g: (g["zone"], g["id"]))
++    eligible = [g for g in ordered if not g.get("safety_interlock")]
++    deferred = [g for g in ordered if g.get("safety_interlock")]
++    return eligible, deferred
++
++
+ def plan_waves(
+     gateways: list[dict], fractions: tuple[float, ...] = DEFAULT_FRACTIONS
+ ) -> dict:
+-    """V1 behaviour: one flat wave containing every gateway."""
+-    del fractions
+-    ids = [g["id"] for g in sorted(gateways, key=lambda g: g["id"])]
++    """Return cumulative canary waves plus the deferred interlock set.
++
++    Each wave lists only the newly added gateway ids. Wave sizes hit the
++    cumulative quota ceil(fraction * eligible) exactly, waves are
++    disjoint, and their union is the full eligible fleet.
++    """
++    if not fractions or any(not 0 < f <= 1 for f in fractions):
++        raise ValueError("fractions must be in (0, 1]")
++    if list(fractions) != sorted(fractions) or fractions[-1] != 1.0:
++        raise ValueError("fractions must ascend to 1.0")
++    eligible, deferred = _eligible(gateways)
++    total = len(eligible)
++    waves: list[list[str]] = []
++    quotas: list[int] = []
++    cursor = 0
++    for fraction in fractions:
++        quota = math.ceil(fraction * total)
++        quotas.append(quota)
++        wave = [g["id"] for g in eligible[cursor:quota]]
++        waves.append(wave)
++        cursor = quota
+     return {
+-        "waves": [ids],
+-        "quotas": [len(ids)],
+-        "deferred": [],
+-        "eligible_total": len(ids),
++        "waves": waves,
++        "quotas": quotas,
++        "deferred": [g["id"] for g in deferred],
++        "eligible_total": total,
+     }

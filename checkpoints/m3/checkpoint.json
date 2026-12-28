@@ -1,0 +1,10 @@
+{
+  "id": "m3",
+  "title": "Planner plus Ed25519 and ABI manifest gate",
+  "patch": "m3.patch",
+  "verify": "verify.sh",
+  "tests": [
+    "tests.test_outputs.PlannerTests",
+    "tests.test_outputs.ManifestTests"
+  ]
+}

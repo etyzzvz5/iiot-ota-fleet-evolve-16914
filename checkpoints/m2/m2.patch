@@ -1,0 +1,69 @@
+diff --git a/environment/app/ring_planner.py b/environment/app/ring_planner.py
+index 1a2e389..f2a83cf 100644
+--- a/environment/app/ring_planner.py
++++ b/environment/app/ring_planner.py
+@@ -1,23 +1,54 @@
+-"""V1 flat broadcast planner (starting point).
++"""Interlock-aware canary ring planner (reference implementation).
+ 
+-Sends firmware to the whole fleet in one wave. The evolution task
+-replaces this with interlock-aware canary rings.
++Replaces flat broadcast with cumulative 5% -> 25% -> 100% waves over the
++eligible fleet. Gateways with safety_interlock=true are deferred out of
++every wave and the planner backfills from later eligible gateways so ring
++quotas are met exactly without ever scheduling an interlocked gateway.
++Ordering is deterministic: gateways are sorted by (zone, gateway_id), so
++the same seed fleet always yields the same plan.
+ """
+ 
+ from __future__ import annotations
+ 
++import math
++
+ DEFAULT_FRACTIONS = (0.05, 0.25, 1.0)
+ 
+ 
++def _eligible(gateways: list[dict]) -> tuple[list[dict], list[dict]]:
++    ordered = sorted(gateways, key=lambda g: (g["zone"], g["id"]))
++    eligible = [g for g in ordered if not g.get("safety_interlock")]
++    deferred = [g for g in ordered if g.get("safety_interlock")]
++    return eligible, deferred
++
++
+ def plan_waves(
+     gateways: list[dict], fractions: tuple[float, ...] = DEFAULT_FRACTIONS
+ ) -> dict:
+-    """V1 behaviour: one flat wave containing every gateway."""
+-    del fractions
+-    ids = [g["id"] for g in sorted(gateways, key=lambda g: g["id"])]
++    """Return cumulative canary waves plus the deferred interlock set.
++
++    Each wave lists only the newly added gateway ids. Wave sizes hit the
++    cumulative quota ceil(fraction * eligible) exactly, waves are
++    disjoint, and their union is the full eligible fleet.
++    """
++    if not fractions or any(not 0 < f <= 1 for f in fractions):
++        raise ValueError("fractions must be in (0, 1]")
++    if list(fractions) != sorted(fractions) or fractions[-1] != 1.0:
++        raise ValueError("fractions must ascend to 1.0")
++    eligible, deferred = _eligible(gateways)
++    total = len(eligible)
++    waves: list[list[str]] = []
++    quotas: list[int] = []
++    cursor = 0
++    for fraction in fractions:
++        quota = math.ceil(fraction * total)
++        quotas.append(quota)
++        wave = [g["id"] for g in eligible[cursor:quota]]
++        waves.append(wave)
++        cursor = quota
+     return {
+-        "waves": [ids],
+-        "quotas": [len(ids)],
+-        "deferred": [],
+-        "eligible_total": len(ids),
++        "waves": waves,
++        "quotas": quotas,
++        "deferred": [g["id"] for g in deferred],
++        "eligible_total": total,
+     }

@@ -1,0 +1,3 @@
+command: ruff check environment tests audit/*.py (subset)
+exit_code: 0
+All checks passed!

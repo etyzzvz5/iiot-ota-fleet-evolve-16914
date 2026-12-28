@@ -1,0 +1,60 @@
+{
+  "nop_baseline": {
+    "exit_code": 1,
+    "failed_tests": [
+      "test_16_concurrent_updates_consistent",
+      "test_abi_mismatch_rejected_422",
+      "test_begin_idempotent_per_key",
+      "test_failure_rate_over_4pct_halts_and_latches",
+      "test_illegal_transitions_rejected",
+      "test_interlock_never_scheduled",
+      "test_invalid_fractions_rejected",
+      "test_malformed_digest_and_missing_field_rejected",
+      "test_manifest_endpoint_422_before_dispatch",
+      "test_quotas_exact",
+      "test_rfc8032_vector",
+      "test_tampered_manifest_rejected_422",
+      "test_three_cumulative_waves",
+      "test_verified_flips_slot",
+      "test_watchdog_spike_halts",
+      "test_waves_disjoint_and_complete"
+    ],
+    "failed_count": 16
+  },
+  "partial_planner_only": {
+    "exit_code": 1,
+    "failed_tests": [
+      "test_16_concurrent_updates_consistent",
+      "test_abi_mismatch_rejected_422",
+      "test_begin_idempotent_per_key",
+      "test_failure_rate_over_4pct_halts_and_latches",
+      "test_illegal_transitions_rejected",
+      "test_malformed_digest_and_missing_field_rejected",
+      "test_manifest_endpoint_422_before_dispatch",
+      "test_rfc8032_vector",
+      "test_tampered_manifest_rejected_422",
+      "test_verified_flips_slot",
+      "test_watchdog_spike_halts"
+    ],
+    "failed_count": 11
+  },
+  "shortcut_skip_signature_gate": {
+    "exit_code": 1,
+    "failed_tests": [
+      "test_abi_mismatch_rejected_422",
+      "test_malformed_digest_and_missing_field_rejected",
+      "test_manifest_endpoint_422_before_dispatch",
+      "test_rfc8032_vector",
+      "test_tampered_manifest_rejected_422"
+    ],
+    "failed_count": 5
+  },
+  "stub_ignore_interlock": {
+    "exit_code": 1,
+    "failed_tests": [
+      "test_interlock_never_scheduled",
+      "test_waves_disjoint_and_complete"
+    ],
+    "failed_count": 2
+  }
+}

@@ -1,0 +1,19 @@
+id = "iiot-ota-fleet-evolve-16914"
+title = "IIoT canary-ring OTA evolution with Ed25519 ABI gating, auto-halt, A/B rollback"
+category = "backend"
+difficulty = "expert"
+seed = 516914
+fleet_size = 320
+zones = 8
+instruction = "instruction.md"
+solution = "solution/solve.sh"
+
+[environment]
+dockerfile = "Dockerfile"
+compose = "docker-compose.yml"
+app_dir = "environment/app"
+
+[resources]
+cpus = 2
+memory_gb = 1.5
+verifier_timeout_sec = 45
