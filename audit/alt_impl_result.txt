@@ -1,7 +1,7 @@
 command: python3 -m unittest discover -s tests -v
 patch: solution/alt_impl.patch
 exit_code: 0
-elapsed_sec: 6.31
+elapsed_sec: 6.27
 
 test_planner_on_unseen_fleet_shape (test_anti_cheat.ShortcutResistanceTests.test_planner_on_unseen_fleet_shape) ... ok
 test_rollback_unknown_gateway_rejected (test_anti_cheat.ShortcutResistanceTests.test_rollback_unknown_gateway_rejected) ... ok
@@ -49,6 +49,6 @@ test_small_sample_does_not_halt (test_outputs.WatcherTests.test_small_sample_doe
 test_watchdog_spike_halts (test_outputs.WatcherTests.test_watchdog_spike_halts) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 6.166s
+Ran 44 tests in 6.159s
 
 OK

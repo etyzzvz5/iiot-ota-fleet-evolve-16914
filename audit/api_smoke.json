@@ -1,0 +1,30 @@
+{
+  "get_gateways": [
+    200,
+    320
+  ],
+  "post_plan_quotas": [
+    200,
+    [
+      14,
+      70,
+      278
+    ]
+  ],
+  "post_manifest_abi_mismatch": [
+    422,
+    "abi_mismatch"
+  ],
+  "post_heartbeats_can_promote": [
+    200,
+    false
+  ],
+  "rollback_begin": [
+    200,
+    "PENDING"
+  ],
+  "rollback_illegal_transition": [
+    409
+  ],
+  "schema_sql_statements_parsed": 4
+}

@@ -49,6 +49,6 @@ test_small_sample_does_not_halt (test_outputs.WatcherTests.test_small_sample_doe
 test_watchdog_spike_halts (test_outputs.WatcherTests.test_watchdog_spike_halts) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 0.181s
+Ran 44 tests in 0.180s
 
 OK

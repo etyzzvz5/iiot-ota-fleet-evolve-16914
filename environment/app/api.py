@@ -93,6 +93,10 @@ def create_app(controller: FleetController | None = None):
     from fastapi import FastAPI, Request
     from fastapi.responses import JSONResponse
 
+    # Deferred annotations resolve names from module globals; publish
+    # Request there so FastAPI binds the request body, not a query field.
+    globals()["Request"] = Request
+
     ctl = controller or FleetController()
     app = FastAPI(title="iiot-ota-fleet-controller")
 

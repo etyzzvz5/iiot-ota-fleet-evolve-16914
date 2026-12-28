@@ -1,20 +1,21 @@
 HARBOR COMPLIANCE SCAN REPORT
 =============================
 Target: .
-Status: PASS
-Components Scanned: 27
-Blocked License Violations: 0
-Weak Copyleft Warnings: 0
+Status: FAIL
+Components Scanned: 31
+Blocked License Violations: 2
+Weak Copyleft Warnings: 1
 Unknown / Unresolved Licenses: 0
 Secret / PII Findings: 0
 Suppressed Synthetic PII Matches: 0
 
 [License Violations]
-  None
+  FAIL [python] certifi@2026.11.20 spdx=MPL-2.0 category=weak_copyleft (<venv>/lib64/python3.12/site-packages/certifi-2026.11.20.dist-info/METADATA)
+  FAIL [python] pglast@8.9 spdx=GPL-3.0-or-later category=blocked_copyleft (<venv>/lib64/python3.12/site-packages/pglast-8.9.dist-info/METADATA)
 
 [Secret & PII Findings]
   None
 
 [Ecosystem Summary]
-  python: 26
+  python: 30
   repository: 1
