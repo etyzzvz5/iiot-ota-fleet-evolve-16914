@@ -1,7 +1,7 @@
 command: python3 -m unittest discover -s tests -v
 patch: solution/reference.patch
 exit_code: 0
-elapsed_sec: 0.28
+elapsed_sec: 0.29
 
 test_planner_on_unseen_fleet_shape (test_anti_cheat.ShortcutResistanceTests.test_planner_on_unseen_fleet_shape) ... ok
 test_rollback_unknown_gateway_rejected (test_anti_cheat.ShortcutResistanceTests.test_rollback_unknown_gateway_rejected) ... ok
@@ -17,6 +17,14 @@ test_reference_patch_scope (test_isolation.IsolationTests.test_reference_patch_s
 test_manifest_endpoint_422_before_dispatch (test_outputs.ApiParityTests.test_manifest_endpoint_422_before_dispatch) ... ok
 test_seed_reproducible (test_outputs.ApiParityTests.test_seed_reproducible) ... ok
 test_v1_gateways_shape (test_outputs.ApiParityTests.test_v1_gateways_shape) ... ok
+test_canonical_manifest_key_order_independent (test_outputs.IntegrationTests.test_canonical_manifest_key_order_independent) ... ok
+test_concurrent_same_key_single_command (test_outputs.IntegrationTests.test_concurrent_same_key_single_command) ... ok
+test_custom_fractions (test_outputs.IntegrationTests.test_custom_fractions) ... ok
+test_heartbeat_halt_blocks_promotion_via_api (test_outputs.IntegrationTests.test_heartbeat_halt_blocks_promotion_via_api) ... ok
+test_manifest_accept_path_via_api (test_outputs.IntegrationTests.test_manifest_accept_path_via_api) ... ok
+test_plan_endpoint_matches_planner (test_outputs.IntegrationTests.test_plan_endpoint_matches_planner) ... ok
+test_rollback_via_api_and_conflict (test_outputs.IntegrationTests.test_rollback_via_api_and_conflict) ... ok
+test_watcher_concurrent_records (test_outputs.IntegrationTests.test_watcher_concurrent_records) ... ok
 test_abi_mismatch_rejected_422 (test_outputs.ManifestTests.test_abi_mismatch_rejected_422) ... ok
 test_malformed_digest_and_missing_field_rejected (test_outputs.ManifestTests.test_malformed_digest_and_missing_field_rejected) ... ok
 test_rfc8032_vector (test_outputs.ManifestTests.test_rfc8032_vector) ... ok
@@ -41,6 +49,6 @@ test_small_sample_does_not_halt (test_outputs.WatcherTests.test_small_sample_doe
 test_watchdog_spike_halts (test_outputs.WatcherTests.test_watchdog_spike_halts) ... ok
 
 ----------------------------------------------------------------------
-Ran 36 tests in 0.162s
+Ran 44 tests in 0.181s
 
 OK

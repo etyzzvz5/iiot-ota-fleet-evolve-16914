@@ -1,0 +1,12 @@
+{
+  "pillars": [
+    {"id": "code_quality", "weight": 0.3,
+     "checks": ["ruff_zero_warnings", "compileall_clean", "stdlib_only_evolved_modules"]},
+    {"id": "test_quality", "weight": 0.3,
+     "checks": ["oracle_all_pass", "mutation_detection_rate_gte_0.9", "negative_controls_all_fail"]},
+    {"id": "edit_scope", "weight": 0.2,
+     "checks": ["reference_patch_four_modules_only", "alt_patch_four_modules_only"]},
+    {"id": "reproducibility", "weight": 0.2,
+     "checks": ["seed_digest_stable", "milestones_replay_pass", "sha256sums_pass", "licenses_clean"]}
+  ]
+}

@@ -14,18 +14,19 @@ atomic A/B rollback. Difficulty: expert. Synthetic fleet: 320 gateways,
 - `environment/db/schema.sql`: PostgreSQL 16 schema
 - `solution/solve.sh` + `solution/reference.patch`: reference solution
 - `solution/alt_impl.patch`: second, distinct valid implementation
-- `tests/`: 25 behaviour tests, 6 isolation tests, 5 shortcut-resistance
-  tests (36 total)
+- `tests/`: 33 behaviour tests, 6 isolation tests, 5 shortcut-resistance
+  tests (44 total)
 - `milestones/DAG.json`, `milestones/trace.jsonl`, `checkpoints/m1..m4/`:
   milestone graph, telemetry trace, cumulative checkpoint patches
+- `rubric/`: four-pillar rubric, blocking criteria, calibration evaluator
 - `audit/`: verification driver, mutation runner, negative controls,
   license and compliance scan, SHA256SUMS, measured logs
 
 ## Measured results (see audit/ for raw logs)
 
 - V1 baseline (nop): grading tests fail, exit code non-zero
-- Reference solution: 36/36 tests pass
-- Alternative implementation: 36/36 tests pass
+- Reference solution: 44/44 tests pass
+- Alternative implementation: 44/44 tests pass
 - Mutation suite: 24 semantic mutants, detection rate in
   `audit/mutation_report.json`
 - Negative controls: nop, planner-only partial, signature-gate

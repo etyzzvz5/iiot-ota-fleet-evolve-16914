@@ -23,7 +23,10 @@ Evolve the four modules in place, keeping their public interfaces:
    Validate required fields, a non-empty hardware ABI matrix containing
    the gateway ABI, a 64-hex payload digest, and an Ed25519 signature
    over the canonical JSON manifest. Any failure raises
-   `ManifestRejected` with `status_code == 422` before dispatch.
+   `ManifestRejected` with `status_code == 422` before dispatch and a
+   machine-readable `reason`: `missing_field:<name>`, `abi_matrix_empty`,
+   `abi_mismatch`, `payload_digest_malformed`, `signature_encoding`, or
+   `signature_invalid`.
    `ed25519_public_key`, `ed25519_sign`, and `ed25519_verify` must be
    real RFC 8032 operations.
 3. `health_watcher.HealthWatcher`

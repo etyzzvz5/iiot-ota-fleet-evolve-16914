@@ -288,3 +288,90 @@ class ApiParityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IntegrationTests(unittest.TestCase):
+    def test_plan_endpoint_matches_planner(self):
+        controller = FleetController()
+        status, body = controller.post_plan()
+        self.assertEqual(status, 200)
+        self.assertEqual(body["quotas"], [14, 70, 278])
+        self.assertEqual([len(w) for w in body["waves"]], [14, 56, 208])
+
+    def test_heartbeat_halt_blocks_promotion_via_api(self):
+        controller = FleetController()
+        body = {}
+        for i in range(20):
+            status, body = controller.post_heartbeat(
+                {"gateway_id": f"gw-{i + 1:04d}", "ok": i >= 2}
+            )
+            self.assertEqual(status, 200)
+        self.assertFalse(body["can_promote"])
+        self.assertEqual(body["stats"]["halt_reason"], "failure_rate")
+
+    def test_manifest_accept_path_via_api(self):
+        controller = FleetController()
+        manifest, signature, public = signed_manifest()
+        gateway = controller.gateways[0]
+        status, body = controller.post_manifest(
+            {"gateway_id": gateway["id"], "manifest": manifest,
+             "signature_hex": signature, "public_key_hex": public}
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(body["accepted"])
+
+    def test_rollback_via_api_and_conflict(self):
+        controller = FleetController()
+        status, command = controller.post_rollback(
+            {"action": "begin", "gateway_id": "gw-0001",
+             "idempotency_key": "api-key"}
+        )
+        self.assertEqual(status, 200)
+        status, body = controller.post_rollback(
+            {"command_id": command["command_id"], "to_state": "VERIFIED"}
+        )
+        self.assertEqual(status, 409)
+
+    def test_custom_fractions(self):
+        fleet = generate_fleet()
+        plan = plan_waves(fleet, (0.5, 1.0))
+        self.assertEqual(len(plan["waves"]), 2)
+        self.assertEqual(plan["quotas"][0], math.ceil(0.5 * 278))
+        self.assertEqual(sum(len(w) for w in plan["waves"]), 278)
+
+    def test_canonical_manifest_key_order_independent(self):
+        manifest, signature, public = signed_manifest()
+        reordered = dict(reversed(list(manifest.items())))
+        accepted = verify_manifest(reordered, signature, public, "abi-v2")
+        self.assertEqual(accepted["bundle_id"], "fw-2.0.0")
+
+    def test_watcher_concurrent_records(self):
+        watcher = HealthWatcher()
+
+        def feed(start):
+            for i in range(start, start + 25):
+                watcher.record(f"gw-{i:04d}", ok=True)
+
+        threads = [threading.Thread(target=feed, args=(n * 25,))
+                   for n in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(watcher.stats()["samples"], 100)
+        self.assertTrue(watcher.can_promote())
+
+    def test_concurrent_same_key_single_command(self):
+        manager = RollbackManager(generate_fleet())
+        results = []
+
+        def begin():
+            results.append(manager.begin("gw-0010", "shared-key"))
+
+        threads = [threading.Thread(target=begin) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(len({r["command_id"] for r in results}), 1)
+        self.assertEqual(len(manager.commands()), 1)

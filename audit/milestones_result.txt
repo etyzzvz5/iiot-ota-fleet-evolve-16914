@@ -30,35 +30,35 @@ exit_code: 0
   "replay_executed": true,
   "replay_results": {
     "m1": {
-      "duration_ms": 123.02,
+      "duration_ms": 130.39,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m1/verify.sh",
-      "stderr_tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.004s\n\nOK\n",
+      "stderr_tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.005s\n\nOK\n",
       "stdout_tail": ""
     },
     "m2": {
-      "duration_ms": 148.98,
+      "duration_ms": 157.66,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m2/verify.sh",
-      "stderr_tail": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.005s\n\nOK\n",
+      "stderr_tail": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.008s\n\nOK\n",
       "stdout_tail": ""
     },
     "m3": {
-      "duration_ms": 264.22,
+      "duration_ms": 246.49,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m3/verify.sh",
-      "stderr_tail": "...........\n----------------------------------------------------------------------\nRan 11 tests in 0.086s\n\nOK\n",
+      "stderr_tail": "...........\n----------------------------------------------------------------------\nRan 11 tests in 0.084s\n\nOK\n",
       "stdout_tail": ""
     },
     "m4": {
-      "duration_ms": 256.09,
+      "duration_ms": 296.95,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m4/verify.sh",
-      "stderr_tail": ".........................\n----------------------------------------------------------------------\nRan 25 tests in 0.105s\n\nOK\n",
+      "stderr_tail": ".................................\n----------------------------------------------------------------------\nRan 33 tests in 0.138s\n\nOK\n",
       "stdout_tail": ""
     }
   },
