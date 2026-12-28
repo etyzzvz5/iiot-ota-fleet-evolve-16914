@@ -1,1 +1,1 @@
-{"eligible_total": 278, "deferred_interlock": 42, "wave_sizes": [14, 56, 208], "quotas": [14, 70, 278], "plan_waves_avg_ms": 0.142, "ed25519_verify_avg_ms": 6.431}
+{"eligible_total": 278, "deferred_interlock": 42, "wave_sizes": [14, 56, 208], "quotas": [14, 70, 278], "plan_waves_avg_ms": 0.142, "ed25519_verify_avg_ms": 6.449}

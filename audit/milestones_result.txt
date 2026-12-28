@@ -30,7 +30,7 @@ exit_code: 0
   "replay_executed": true,
   "replay_results": {
     "m1": {
-      "duration_ms": 134.96,
+      "duration_ms": 127.95,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m1/verify.sh",
@@ -38,7 +38,7 @@ exit_code: 0
       "stdout_tail": ""
     },
     "m2": {
-      "duration_ms": 162.1,
+      "duration_ms": 152.51,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m2/verify.sh",
@@ -46,19 +46,19 @@ exit_code: 0
       "stdout_tail": ""
     },
     "m3": {
-      "duration_ms": 238.31,
+      "duration_ms": 235.25,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m3/verify.sh",
-      "stderr_tail": "...........\n----------------------------------------------------------------------\nRan 11 tests in 0.083s\n\nOK\n",
+      "stderr_tail": "...........\n----------------------------------------------------------------------\nRan 11 tests in 0.082s\n\nOK\n",
       "stdout_tail": ""
     },
     "m4": {
-      "duration_ms": 298.65,
+      "duration_ms": 282.47,
       "exit_code": 0,
       "passed": true,
       "script": "./checkpoints/m4/verify.sh",
-      "stderr_tail": ".................................\n----------------------------------------------------------------------\nRan 33 tests in 0.139s\n\nOK\n",
+      "stderr_tail": ".................................\n----------------------------------------------------------------------\nRan 33 tests in 0.137s\n\nOK\n",
       "stdout_tail": ""
     }
   },

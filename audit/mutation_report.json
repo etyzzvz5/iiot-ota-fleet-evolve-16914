@@ -2,7 +2,7 @@
   "mutants_total": 24,
   "detected": 24,
   "detection_rate": 1.0,
-  "elapsed_sec": 3.38,
+  "elapsed_sec": 3.2,
   "results": [
     {
       "id": "planner-floor-quota",

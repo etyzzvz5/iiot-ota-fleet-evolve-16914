@@ -1,6 +1,6 @@
 {
-  "oracle_score": 0.95,
-  "alt_impl_score": 0.95,
+  "oracle_score": 1.0,
+  "alt_impl_score": 1.0,
   "negative_controls": {
     "nop_baseline": 0.0,
     "partial_planner_only": 0.0,
@@ -39,15 +39,14 @@
     },
     "reproducibility": {
       "weight": 0.2,
-      "score": 0.75,
+      "score": 1.0,
       "passed": [
         "seed_digest_stable",
         "milestones_replay_pass",
-        "sha256sums_pass"
-      ],
-      "failed": [
+        "sha256sums_pass",
         "licenses_clean"
-      ]
+      ],
+      "failed": []
     }
   },
   "checks": {
@@ -62,6 +61,6 @@
     "seed_digest_stable": true,
     "milestones_replay_pass": true,
     "sha256sums_pass": true,
-    "licenses_clean": false
+    "licenses_clean": true
   }
 }

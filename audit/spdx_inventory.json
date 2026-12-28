@@ -21,29 +21,11 @@
     {
       "category": "permissive",
       "ecosystem": "python",
-      "name": "asn1crypto",
-      "raw_license": "MIT",
-      "source_file": "<venv>/lib64/python3.12/site-packages/asn1crypto-1.5.1.dist-info/METADATA",
-      "spdx": "MIT",
-      "version": "1.5.1"
-    },
-    {
-      "category": "permissive",
-      "ecosystem": "python",
       "name": "asyncpg",
       "raw_license": "Apache-2.0",
       "source_file": "requirements.txt + venv",
       "spdx": "Apache-2.0",
       "version": "0.31.0"
-    },
-    {
-      "category": "weak_copyleft",
-      "ecosystem": "python",
-      "name": "certifi",
-      "raw_license": "MPL-2.0",
-      "source_file": "<venv>/lib64/python3.12/site-packages/certifi-2026.11.20.dist-info/METADATA",
-      "spdx": "MPL-2.0",
-      "version": "2026.11.20"
     },
     {
       "category": "permissive",
@@ -93,24 +75,6 @@
     {
       "category": "permissive",
       "ecosystem": "python",
-      "name": "httpcore",
-      "raw_license": "BSD-3-Clause",
-      "source_file": "<venv>/lib64/python3.12/site-packages/httpcore-1.0.9.dist-info/METADATA",
-      "spdx": "BSD-3-Clause",
-      "version": "1.0.9"
-    },
-    {
-      "category": "permissive",
-      "ecosystem": "python",
-      "name": "httpx",
-      "raw_license": "BSD-3-Clause",
-      "source_file": "<venv>/lib64/python3.12/site-packages/httpx-0.29.0.dist-info/METADATA",
-      "spdx": "BSD-3-Clause",
-      "version": "0.29.0"
-    },
-    {
-      "category": "permissive",
-      "ecosystem": "python",
       "name": "idna",
       "raw_license": "BSD-3-Clause",
       "source_file": "<venv>/lib64/python3.12/site-packages/idna-3.22.dist-info/METADATA",
@@ -134,15 +98,6 @@
       "source_file": "<venv>/lib64/python3.12/site-packages/packaging-26.4.dist-info/METADATA",
       "spdx": "Apache-2.0 OR BSD-2-Clause",
       "version": "26.4"
-    },
-    {
-      "category": "blocked_copyleft",
-      "ecosystem": "python",
-      "name": "pglast",
-      "raw_license": "GPL-3.0-or-later",
-      "source_file": "<venv>/lib64/python3.12/site-packages/pglast-8.9.dist-info/METADATA",
-      "spdx": "GPL-3.0-or-later",
-      "version": "8.9"
     },
     {
       "category": "permissive",
@@ -201,15 +156,6 @@
     {
       "category": "permissive",
       "ecosystem": "python",
-      "name": "python-dateutil",
-      "raw_license": "BSD-3-Clause",
-      "source_file": "<venv>/lib64/python3.12/site-packages/python_dateutil-4.0.0.dist-info/METADATA",
-      "spdx": "BSD-3-Clause",
-      "version": "4.0.0"
-    },
-    {
-      "category": "permissive",
-      "ecosystem": "python",
       "name": "pyyaml",
       "raw_license": "MIT",
       "source_file": "requirements.txt + venv",
@@ -224,15 +170,6 @@
       "source_file": "requirements.txt + venv",
       "spdx": "MIT",
       "version": "0.8.4"
-    },
-    {
-      "category": "permissive",
-      "ecosystem": "python",
-      "name": "scramp",
-      "raw_license": "MIT-0",
-      "source_file": "<venv>/lib64/python3.12/site-packages/scramp-1.5.0.dist-info/METADATA",
-      "spdx": "MIT-0",
-      "version": "1.5.0"
     },
     {
       "category": "permissive",
@@ -255,15 +192,6 @@
     {
       "category": "permissive",
       "ecosystem": "python",
-      "name": "tzdata",
-      "raw_license": "Apache-2.0",
-      "source_file": "<venv>/lib64/python3.12/site-packages/tzdata-2026.6.dist-info/METADATA",
-      "spdx": "Apache-2.0",
-      "version": "2026.6"
-    },
-    {
-      "category": "permissive",
-      "ecosystem": "python",
       "name": "uvicorn",
       "raw_license": "BSD-3-Clause",
       "source_file": "requirements.txt + venv",
@@ -280,26 +208,7 @@
       "version": "root"
     }
   ],
-  "license_violations": [
-    {
-      "category": "weak_copyleft",
-      "ecosystem": "python",
-      "name": "certifi",
-      "raw_license": "MPL-2.0",
-      "source_file": "<venv>/lib64/python3.12/site-packages/certifi-2026.11.20.dist-info/METADATA",
-      "spdx": "MPL-2.0",
-      "version": "2026.11.20"
-    },
-    {
-      "category": "blocked_copyleft",
-      "ecosystem": "python",
-      "name": "pglast",
-      "raw_license": "GPL-3.0-or-later",
-      "source_file": "<venv>/lib64/python3.12/site-packages/pglast-8.9.dist-info/METADATA",
-      "spdx": "GPL-3.0-or-later",
-      "version": "8.9"
-    }
-  ],
+  "license_violations": [],
   "policy": {
     "blocked_licenses": [
       "GPL",
@@ -313,30 +222,20 @@
   },
   "schema_version": "1.0",
   "secret_pii_findings": [],
-  "status": "FAIL",
+  "status": "PASS",
   "summary": {
-    "blocked_license_count": 2,
+    "blocked_license_count": 0,
     "ecosystems": {
-      "python": 30,
+      "python": 22,
       "repository": 1
     },
     "secret_pii_finding_count": 0,
     "suppressed_synthetic_pii_count": 0,
-    "total_components": 31,
+    "total_components": 23,
     "unknown_license_count": 0,
-    "weak_copyleft_count": 1
+    "weak_copyleft_count": 0
   },
   "suppressed_synthetic_pii": [],
   "target": ".",
-  "weak_copyleft_warnings": [
-    {
-      "category": "weak_copyleft",
-      "ecosystem": "python",
-      "name": "certifi",
-      "raw_license": "MPL-2.0",
-      "source_file": "<venv>/lib64/python3.12/site-packages/certifi-2026.11.20.dist-info/METADATA",
-      "spdx": "MPL-2.0",
-      "version": "2026.11.20"
-    }
-  ]
+  "weak_copyleft_warnings": []
 }

@@ -1,7 +1,7 @@
 command: python3 -m unittest discover -s tests -v
 patch: solution/reference.patch
 exit_code: 0
-elapsed_sec: 0.29
+elapsed_sec: 0.3
 
 test_planner_on_unseen_fleet_shape (test_anti_cheat.ShortcutResistanceTests.test_planner_on_unseen_fleet_shape) ... ok
 test_rollback_unknown_gateway_rejected (test_anti_cheat.ShortcutResistanceTests.test_rollback_unknown_gateway_rejected) ... ok

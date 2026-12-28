@@ -1,7 +1,7 @@
 command: python3 -m unittest discover -s tests -v
 patch: none (V1 baseline)
 exit_code: 1
-elapsed_sec: 0.16
+elapsed_sec: 0.14
 
 test_planner_on_unseen_fleet_shape (test_anti_cheat.ShortcutResistanceTests.test_planner_on_unseen_fleet_shape) ... FAIL
 test_rollback_unknown_gateway_rejected (test_anti_cheat.ShortcutResistanceTests.test_rollback_unknown_gateway_rejected) ... ok
@@ -52,7 +52,7 @@ test_watchdog_spike_halts (test_outputs.WatcherTests.test_watchdog_spike_halts) 
 FAIL: test_planner_on_unseen_fleet_shape (test_anti_cheat.ShortcutResistanceTests.test_planner_on_unseen_fleet_shape)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_anti_cheat.py", line 39, in test_planner_on_unseen_fleet_shape
+  File "/tmp/tmpno8uqvdw/nop/tests/test_anti_cheat.py", line 39, in test_planner_on_unseen_fleet_shape
     self.assertTrue(
 AssertionError: False is not true
 
@@ -60,7 +60,7 @@ AssertionError: False is not true
 FAIL: test_signature_from_other_key_rejected (test_anti_cheat.ShortcutResistanceTests.test_signature_from_other_key_rejected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_anti_cheat.py", line 55, in test_signature_from_other_key_rejected
+  File "/tmp/tmpno8uqvdw/nop/tests/test_anti_cheat.py", line 55, in test_signature_from_other_key_rejected
     with self.assertRaises(ManifestRejected):
 AssertionError: ManifestRejected not raised
 
@@ -68,7 +68,7 @@ AssertionError: ManifestRejected not raised
 FAIL: test_terminal_state_is_final (test_anti_cheat.ShortcutResistanceTests.test_terminal_state_is_final)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_anti_cheat.py", line 75, in test_terminal_state_is_final
+  File "/tmp/tmpno8uqvdw/nop/tests/test_anti_cheat.py", line 75, in test_terminal_state_is_final
     with self.assertRaises(InvalidTransition):
 AssertionError: InvalidTransition not raised
 
@@ -76,7 +76,7 @@ AssertionError: InvalidTransition not raised
 FAIL: test_watcher_counts_only_recorded_samples (test_anti_cheat.ShortcutResistanceTests.test_watcher_counts_only_recorded_samples)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_anti_cheat.py", line 62, in test_watcher_counts_only_recorded_samples
+  File "/tmp/tmpno8uqvdw/nop/tests/test_anti_cheat.py", line 62, in test_watcher_counts_only_recorded_samples
     self.assertTrue(watcher.halted)
 AssertionError: False is not true
 
@@ -84,7 +84,7 @@ AssertionError: False is not true
 FAIL: test_manifest_endpoint_422_before_dispatch (test_outputs.ApiParityTests.test_manifest_endpoint_422_before_dispatch)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 279, in test_manifest_endpoint_422_before_dispatch
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 279, in test_manifest_endpoint_422_before_dispatch
     self.assertEqual(status, 422)
 AssertionError: 200 != 422
 
@@ -92,7 +92,7 @@ AssertionError: 200 != 422
 FAIL: test_concurrent_same_key_single_command (test_outputs.IntegrationTests.test_concurrent_same_key_single_command)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 376, in test_concurrent_same_key_single_command
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 376, in test_concurrent_same_key_single_command
     self.assertEqual(len({r["command_id"] for r in results}), 1)
 AssertionError: 8 != 1
 
@@ -100,7 +100,7 @@ AssertionError: 8 != 1
 FAIL: test_custom_fractions (test_outputs.IntegrationTests.test_custom_fractions)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 338, in test_custom_fractions
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 338, in test_custom_fractions
     self.assertEqual(len(plan["waves"]), 2)
 AssertionError: 1 != 2
 
@@ -108,7 +108,7 @@ AssertionError: 1 != 2
 FAIL: test_heartbeat_halt_blocks_promotion_via_api (test_outputs.IntegrationTests.test_heartbeat_halt_blocks_promotion_via_api)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 309, in test_heartbeat_halt_blocks_promotion_via_api
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 309, in test_heartbeat_halt_blocks_promotion_via_api
     self.assertFalse(body["can_promote"])
 AssertionError: True is not false
 
@@ -116,7 +116,7 @@ AssertionError: True is not false
 FAIL: test_plan_endpoint_matches_planner (test_outputs.IntegrationTests.test_plan_endpoint_matches_planner)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 298, in test_plan_endpoint_matches_planner
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 298, in test_plan_endpoint_matches_planner
     self.assertEqual(body["quotas"], [14, 70, 278])
 AssertionError: Lists differ: [320] != [14, 70, 278]
 
@@ -135,7 +135,7 @@ First extra element 1:
 FAIL: test_rollback_via_api_and_conflict (test_outputs.IntegrationTests.test_rollback_via_api_and_conflict)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 333, in test_rollback_via_api_and_conflict
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 333, in test_rollback_via_api_and_conflict
     self.assertEqual(status, 409)
 AssertionError: 200 != 409
 
@@ -143,7 +143,7 @@ AssertionError: 200 != 409
 FAIL: test_abi_mismatch_rejected_422 (test_outputs.ManifestTests.test_abi_mismatch_rejected_422)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 117, in test_abi_mismatch_rejected_422
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 117, in test_abi_mismatch_rejected_422
     with self.assertRaises(ManifestRejected) as ctx:
 AssertionError: ManifestRejected not raised
 
@@ -151,7 +151,7 @@ AssertionError: ManifestRejected not raised
 FAIL: test_malformed_digest_and_missing_field_rejected (test_outputs.ManifestTests.test_malformed_digest_and_missing_field_rejected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 133, in test_malformed_digest_and_missing_field_rejected
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 133, in test_malformed_digest_and_missing_field_rejected
     with self.assertRaises(ManifestRejected) as ctx:
 AssertionError: ManifestRejected not raised
 
@@ -159,7 +159,7 @@ AssertionError: ManifestRejected not raised
 FAIL: test_rfc8032_vector (test_outputs.ManifestTests.test_rfc8032_vector)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 101, in test_rfc8032_vector
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 101, in test_rfc8032_vector
     self.assertFalse(ed25519_verify(public, b"x", signature))
 AssertionError: True is not false
 
@@ -167,7 +167,7 @@ AssertionError: True is not false
 FAIL: test_tampered_manifest_rejected_422 (test_outputs.ManifestTests.test_tampered_manifest_rejected_422)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 111, in test_tampered_manifest_rejected_422
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 111, in test_tampered_manifest_rejected_422
     with self.assertRaises(ManifestRejected) as ctx:
 AssertionError: ManifestRejected not raised
 
@@ -175,7 +175,7 @@ AssertionError: ManifestRejected not raised
 FAIL: test_interlock_never_scheduled (test_outputs.PlannerTests.test_interlock_never_scheduled)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 67, in test_interlock_never_scheduled
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 67, in test_interlock_never_scheduled
     self.assertTrue(interlocked.isdisjoint(scheduled))
 AssertionError: False is not true
 
@@ -183,7 +183,7 @@ AssertionError: False is not true
 FAIL: test_invalid_fractions_rejected (test_outputs.PlannerTests.test_invalid_fractions_rejected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 87, in test_invalid_fractions_rejected
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 87, in test_invalid_fractions_rejected
     with self.assertRaises(ValueError):
 AssertionError: ValueError not raised
 
@@ -191,7 +191,7 @@ AssertionError: ValueError not raised
 FAIL: test_quotas_exact (test_outputs.PlannerTests.test_quotas_exact)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 58, in test_quotas_exact
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 58, in test_quotas_exact
     self.assertEqual(self.plan["quotas"], expected)
 AssertionError: Lists differ: [320] != [16, 80, 320]
 
@@ -210,7 +210,7 @@ First extra element 1:
 FAIL: test_three_cumulative_waves (test_outputs.PlannerTests.test_three_cumulative_waves)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 53, in test_three_cumulative_waves
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 53, in test_three_cumulative_waves
     self.assertEqual(len(self.plan["waves"]), 3)
 AssertionError: 1 != 3
 
@@ -218,57 +218,57 @@ AssertionError: 1 != 3
 FAIL: test_waves_disjoint_and_complete (test_outputs.PlannerTests.test_waves_disjoint_and_complete)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 74, in test_waves_disjoint_and_complete
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 74, in test_waves_disjoint_and_complete
     self.assertEqual(set(scheduled), eligible)
 AssertionError: Items in the first set but not the second:
-'gw-0238'
-'gw-0316'
-'gw-0001'
-'gw-0128'
-'gw-0160'
-'gw-0059'
-'gw-0210'
 'gw-0171'
-'gw-0274'
-'gw-0052'
-'gw-0195'
-'gw-0242'
-'gw-0112'
-'gw-0252'
-'gw-0219'
-'gw-0243'
-'gw-0043'
-'gw-0090'
-'gw-0317'
-'gw-0176'
-'gw-0204'
-'gw-0282'
-'gw-0065'
-'gw-0055'
-'gw-0034'
-'gw-0218'
-'gw-0249'
-'gw-0057'
-'gw-0214'
 'gw-0309'
-'gw-0213'
-'gw-0109'
-'gw-0307'
-'gw-0062'
+'gw-0243'
+'gw-0034'
+'gw-0286'
+'gw-0214'
+'gw-0316'
+'gw-0057'
+'gw-0128'
 'gw-0217'
+'gw-0065'
+'gw-0307'
+'gw-0213'
+'gw-0112'
+'gw-0249'
+'gw-0055'
+'gw-0252'
+'gw-0317'
+'gw-0001'
+'gw-0238'
+'gw-0160'
+'gw-0173'
+'gw-0176'
 'gw-0259'
-'gw-0269'
+'gw-0109'
+'gw-0218'
+'gw-0090'
+'gw-0059'
+'gw-0204'
 'gw-0158'
 'gw-0203'
+'gw-0242'
+'gw-0274'
+'gw-0269'
 'gw-0091'
-'gw-0173'
-'gw-0286'
+'gw-0195'
+'gw-0219'
+'gw-0052'
+'gw-0282'
+'gw-0043'
+'gw-0210'
+'gw-0062'
 
 ======================================================================
 FAIL: test_16_concurrent_updates_consistent (test_outputs.RollbackTests.test_16_concurrent_updates_consistent)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 253, in test_16_concurrent_updates_consistent
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 253, in test_16_concurrent_updates_consistent
     self.assertNotEqual(
 AssertionError: 'A' == 'A'
 
@@ -276,7 +276,7 @@ AssertionError: 'A' == 'A'
 FAIL: test_begin_idempotent_per_key (test_outputs.RollbackTests.test_begin_idempotent_per_key)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 226, in test_begin_idempotent_per_key
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 226, in test_begin_idempotent_per_key
     self.assertEqual(first["command_id"], second["command_id"])
 AssertionError: 'cmd-0001' != 'cmd-0002'
 - cmd-0001
@@ -289,7 +289,7 @@ AssertionError: 'cmd-0001' != 'cmd-0002'
 FAIL: test_illegal_transitions_rejected (test_outputs.RollbackTests.test_illegal_transitions_rejected)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 216, in test_illegal_transitions_rejected
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 216, in test_illegal_transitions_rejected
     with self.assertRaises(InvalidTransition):
 AssertionError: InvalidTransition not raised
 
@@ -297,7 +297,7 @@ AssertionError: InvalidTransition not raised
 FAIL: test_verified_flips_slot (test_outputs.RollbackTests.test_verified_flips_slot)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 201, in test_verified_flips_slot
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 201, in test_verified_flips_slot
     self.assertNotEqual(self.manager.active_slot(gateway["id"]), origin)
 AssertionError: 'A' == 'A'
 
@@ -305,7 +305,7 @@ AssertionError: 'A' == 'A'
 FAIL: test_failure_rate_over_4pct_halts_and_latches (test_outputs.WatcherTests.test_failure_rate_over_4pct_halts_and_latches)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 158, in test_failure_rate_over_4pct_halts_and_latches
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 158, in test_failure_rate_over_4pct_halts_and_latches
     self.assertTrue(watcher.halted)
 AssertionError: False is not true
 
@@ -313,11 +313,11 @@ AssertionError: False is not true
 FAIL: test_watchdog_spike_halts (test_outputs.WatcherTests.test_watchdog_spike_halts)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/tmp/tmp5bqng0z4/nop/tests/test_outputs.py", line 183, in test_watchdog_spike_halts
+  File "/tmp/tmpno8uqvdw/nop/tests/test_outputs.py", line 183, in test_watchdog_spike_halts
     self.assertTrue(watcher.halted)
 AssertionError: False is not true
 
 ----------------------------------------------------------------------
-Ran 44 tests in 0.052s
+Ran 44 tests in 0.036s
 
 FAILED (failures=25)
