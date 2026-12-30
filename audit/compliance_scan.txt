@@ -1,20 +1,11 @@
-HARBOR COMPLIANCE SCAN REPORT
-=============================
-Target: .
-Status: PASS
-Components Scanned: 23
-Blocked License Violations: 0
-Weak Copyleft Warnings: 0
-Unknown / Unresolved Licenses: 0
-Secret / PII Findings: 0
-Suppressed Synthetic PII Matches: 0
-
-[License Violations]
-  None
-
-[Secret & PII Findings]
-  None
-
-[Ecosystem Summary]
-  python: 22
-  repository: 1
+pg8000==1.31.2 BSD-3-Clause direct
+redis==5.2.1 MIT direct
+python-dateutil==2.9.0.post0 BSD-3-Clause OR Apache-2.0 transitive
+scramp==1.4.5 MIT-0 transitive
+asn1crypto==1.5.1 MIT transitive
+six==1.16.0 MIT transitive
+python==3.12-slim PSF-2.0 container
+postgres==16.4-alpine PostgreSQL container
+redis-server==7.2-alpine BSD-3-Clause container
+copyleft_hits=0
+secret_hits=0

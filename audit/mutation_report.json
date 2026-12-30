@@ -1,151 +1,259 @@
 {
-  "mutants_total": 24,
-  "detected": 24,
-  "detection_rate": 1.0,
-  "elapsed_sec": 3.2,
-  "results": [
+  "total": 42,
+  "detected": 42,
+  "kill_rate": 1.0,
+  "elapsed_seconds": 296.248,
+  "mutants": [
     {
-      "id": "planner-floor-quota",
+      "id": 1,
       "file": "ring_planner.py",
-      "test_class": "PlannerTests",
+      "change": "if gateway.get(\"safety_interlock\"): => if not gateway.get(\"safety_interlock\"):",
       "detected": true
     },
     {
-      "id": "planner-ignore-interlock",
+      "id": 2,
       "file": "ring_planner.py",
-      "test_class": "PlannerTests",
+      "change": "math.ceil(float(fraction) * int(total)) => math.floor(float(fraction) * int(total))",
       "detected": true
     },
     {
-      "id": "planner-deferred-empty",
+      "id": 3,
       "file": "ring_planner.py",
-      "test_class": "PlannerTests",
+      "change": "if cleaned[-1] != 1.0: => if False:",
       "detected": true
     },
     {
-      "id": "planner-no-fraction-validation",
+      "id": 4,
       "file": "ring_planner.py",
-      "test_class": "PlannerTests",
+      "change": "if later <= earlier: => if False:",
       "detected": true
     },
     {
-      "id": "planner-wave-overlap",
-      "file": "ring_planner.py",
-      "test_class": "PlannerTests",
-      "detected": true
-    },
-    {
-      "id": "guard-skip-abi",
+      "id": 5,
       "file": "manifest_guard.py",
-      "test_class": "ManifestTests",
+      "change": "if gateway_abi not in matrix: => if False:",
       "detected": true
     },
     {
-      "id": "guard-skip-signature",
+      "id": 6,
       "file": "manifest_guard.py",
-      "test_class": "ManifestTests",
+      "change": "re.compile(r\"^[0-9a-fA-F]{64}$\") => re.compile(r\"^[0-9a-fA-F]{63}$\")",
       "detected": true
     },
     {
-      "id": "guard-skip-digest",
+      "id": 7,
       "file": "manifest_guard.py",
-      "test_class": "ManifestTests",
+      "change": "raise ManifestRejected(\"missing_field:\" + field) => raise ManifestRejected(\"missing:\" + field)",
       "detected": true
     },
     {
-      "id": "guard-skip-required-fields",
+      "id": 8,
       "file": "manifest_guard.py",
-      "test_class": "ManifestTests",
+      "change": "nonce_point + public + bytes(message) => public + nonce_point + bytes(message)",
       "detected": true
     },
     {
-      "id": "guard-verify-always-true",
+      "id": 9,
       "file": "manifest_guard.py",
-      "test_class": "ManifestTests",
+      "change": "separators=(\",\", \":\") => separators=(\", \", \": \")",
       "detected": true
     },
     {
-      "id": "guard-accept-empty-abi-matrix",
-      "file": "manifest_guard.py",
-      "test_class": "ManifestTests",
-      "detected": true
-    },
-    {
-      "id": "watcher-limit-40pct",
+      "id": 10,
       "file": "health_watcher.py",
-      "test_class": "WatcherTests",
+      "change": "failures / total > self.failure_rate_limit => failures / total >= self.failure_rate_limit",
       "detected": true
     },
     {
-      "id": "watcher-ge-instead-of-gt",
+      "id": 11,
       "file": "health_watcher.py",
-      "test_class": "WatcherTests",
+      "change": "if total >= self.min_samples => if total >= 1",
       "detected": true
     },
     {
-      "id": "watcher-no-min-samples",
+      "id": 12,
       "file": "health_watcher.py",
-      "test_class": "WatcherTests",
+      "change": "elif resets >= self.watchdog_reset_limit: => elif resets > self.watchdog_reset_limit:",
       "detected": true
     },
     {
-      "id": "watcher-watchdog-limit-huge",
+      "id": 13,
       "file": "health_watcher.py",
-      "test_class": "WatcherTests",
+      "change": "self._events.clear()\n            self._halted = False => self._events.clear()",
       "detected": true
     },
     {
-      "id": "watcher-promote-always",
-      "file": "health_watcher.py",
-      "test_class": "WatcherTests",
-      "detected": true
-    },
-    {
-      "id": "watcher-reset-keeps-halt",
-      "file": "health_watcher.py",
-      "test_class": "WatcherTests",
-      "detected": true
-    },
-    {
-      "id": "rollback-allow-skip-flashing",
+      "id": 14,
       "file": "rollback_mgr.py",
-      "test_class": "RollbackTests",
+      "change": "\"PENDING\": (\"FLASHING\",), => \"PENDING\": (\"FLASHING\", \"VERIFIED\"),",
       "detected": true
     },
     {
-      "id": "rollback-no-idempotency",
+      "id": 15,
       "file": "rollback_mgr.py",
-      "test_class": "RollbackTests",
+      "change": "self._slots[command[\"gateway_id\"]] = command[\"target_slot\"] => self._slots[command[\"gateway_id\"]] = command[\"origin_slot\"]",
       "detected": true
     },
     {
-      "id": "rollback-verified-no-flip",
+      "id": 16,
       "file": "rollback_mgr.py",
-      "test_class": "RollbackTests",
+      "change": "if existing is not None: => if False:",
       "detected": true
     },
     {
-      "id": "rollback-restores-target",
+      "id": 17,
       "file": "rollback_mgr.py",
-      "test_class": "RollbackTests",
+      "change": "elif to_state == \"ROLLED_BACK\": => elif to_state == \"NEVER\":",
       "detected": true
     },
     {
-      "id": "rollback-terminal-reopen",
-      "file": "rollback_mgr.py",
-      "test_class": "RollbackTests",
+      "id": 18,
+      "file": "seed_fleet.py",
+      "change": "rng.random() < 0.12 => rng.random() < 0.20",
       "detected": true
     },
     {
-      "id": "rollback-target-equals-origin",
-      "file": "rollback_mgr.py",
-      "test_class": "RollbackTests",
+      "id": 19,
+      "file": "config.py",
+      "change": "min_samples: int = 10 => min_samples: int = 11",
       "detected": true
     },
     {
-      "id": "rollback-unknown-gateway-ok",
-      "file": "rollback_mgr.py",
-      "test_class": "RollbackTests",
+      "id": 20,
+      "file": "fleet_index.py",
+      "change": "if not gateway[\"safety_interlock\"]] => if gateway[\"safety_interlock\"]]",
+      "detected": true
+    },
+    {
+      "id": 21,
+      "file": "capacity.py",
+      "change": "math.ceil(float(fraction) * int(eligible_total)) => math.floor(float(fraction) * int(eligible_total))",
+      "detected": true
+    },
+    {
+      "id": 22,
+      "file": "metrics.py",
+      "change": "return round(ordered[lower] * (1.0 - weight) + ordered[upper] * weight, 4) => return 0.0",
+      "detected": true
+    },
+    {
+      "id": 23,
+      "file": "audit_log.py",
+      "change": "previous = self._entries[-1][\"entry_hash\"] if self._entries else GENESIS => previous = GENESIS",
+      "detected": true
+    },
+    {
+      "id": 24,
+      "file": "queueing.py",
+      "change": "float(base_delay_seconds) * (2 ** (job.attempts - 1)) => float(base_delay_seconds) * (1 ** (job.attempts - 1))",
+      "detected": true
+    },
+    {
+      "id": 25,
+      "file": "rate_limit.py",
+      "change": "if len(hits) < self.limit: => if True:",
+      "detected": true
+    },
+    {
+      "id": 26,
+      "file": "repository.py",
+      "change": "\"INSERT INTO heartbeats (gateway_id, ok, watchdog_resets) \" => \"INSERT INTO heartbeat_log (gateway_id, ok, watchdog_resets) \"",
+      "detected": true
+    },
+    {
+      "id": 27,
+      "file": "reporting.py",
+      "change": "\"failure_rate\": round(row[\"failures\"] / row[\"samples\"], 4) => \"failure_rate\": 0.0",
+      "detected": true
+    },
+    {
+      "id": 28,
+      "file": "rollout_report.py",
+      "change": "\"scheduled\": sum(len(wave) for wave in waves), => \"scheduled\": len(waves),",
+      "detected": true
+    },
+    {
+      "id": 29,
+      "file": "health.py",
+      "change": "_RANK = {\"ok\": 0, \"degraded\": 1, \"down\": 2} => _RANK = {\"ok\": 0, \"degraded\": 2, \"down\": 1}",
+      "detected": true
+    },
+    {
+      "id": 30,
+      "file": "postgres_store.py",
+      "change": "import pg8000.dbapi => import pg8000",
+      "detected": true
+    },
+    {
+      "id": 31,
+      "file": "postgres_store.py",
+      "change": "return {\"enabled\": False, \"status\": \"disabled\"} => return {\"enabled\": False, \"status\": \"ok\"}",
+      "detected": true
+    },
+    {
+      "id": 32,
+      "file": "redis_cache.py",
+      "change": "redis.Redis( => redis.StrictRedis(",
+      "detected": true
+    },
+    {
+      "id": 33,
+      "file": "http_server.py",
+      "change": "server = ThreadingHTTPServer => server = object",
+      "detected": true
+    },
+    {
+      "id": 34,
+      "file": "http_server.py",
+      "change": "\"GET /health\", => \"GET /healthz\",",
+      "detected": true
+    },
+    {
+      "id": 35,
+      "file": "main.py",
+      "change": "\"main\", => \"main_missing\",",
+      "detected": true
+    },
+    {
+      "id": 36,
+      "file": "validation.py",
+      "change": "value.strip().lower().replace(\"_\", \"-\") => value.strip().lower()",
+      "detected": true
+    },
+    {
+      "id": 37,
+      "file": "serialization.py",
+      "change": "sort_keys=True => sort_keys=False",
+      "detected": true
+    },
+    {
+      "id": 38,
+      "file": "schema_registry.py",
+      "change": "\"lock\": \"safety_interlock\", => \"lock\": \"active_slot\",",
+      "detected": true
+    },
+    {
+      "id": 39,
+      "file": "models.py",
+      "change": "if self.hardware_abi not in ABI_VARIANTS: => if False:",
+      "detected": true
+    },
+    {
+      "id": 40,
+      "file": "clock.py",
+      "change": "return lower < int(event_epoch) <= upper => return lower <= int(event_epoch) <= upper",
+      "detected": true
+    },
+    {
+      "id": 41,
+      "file": "errors.py",
+      "change": "status = 503 => status = 500",
+      "detected": true
+    },
+    {
+      "id": 42,
+      "file": "api.py",
+      "change": "\"count\": len(self.gateways), => \"count\": len(self.gateways) - 1,",
       "detected": true
     }
   ]

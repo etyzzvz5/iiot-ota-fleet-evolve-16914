@@ -1,3 +1,0 @@
-docker_cli: absent
-docker_daemon_reachable: false
-Compose build was not executed locally when the daemon is unreachable; Dockerfile and docker-compose.yml are complete and the same code paths were verified by the unittest runs.

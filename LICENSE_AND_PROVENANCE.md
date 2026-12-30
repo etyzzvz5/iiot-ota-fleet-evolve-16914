@@ -1,70 +1,44 @@
-# License and Provenance Statement
+# License and provenance
 
-## Task identification
+All code, prose, tests and fixtures in this repository are original
+work written for this task. The 320 gateways are synthetic, generated
+deterministically from seed 516914 by
+`environment/app/seed_fleet.py`. There is no real gateway data, no
+personal data, no credential and no third-party content. Gateway,
+bundle and command identifiers are synthetic labels produced by the
+generator or by test fixtures.
 
-- Task ID: iiot-ota-fleet-evolve-16914
-- Track: B4 cross-module feature evolution, industrial IoT, expert
-- Repository: iiot-ota-fleet-evolve-16914
+## Grant
 
-## Originality and provenance
+This work is released under the MIT License (see `LICENSE`). The
+grant explicitly covers use for AI model training, AI model
+evaluation, and modification or adaptation of the task, code and
+fixtures, including commercial use, subject to the MIT notice
+condition.
 
-All task specifications, the V1 baseline, both reference
-implementations, tests, milestone graph, synthetic fleet generator
-(seed=516914, 320 gateways, 8 zones), and audit scripts were authored
-clean-room for this delivery. Nothing was stripped from a third-party
-repository. All identifiers and telemetry are synthetic; there is no
-real production data, no live credential, and no personal information.
+## Dependency SPDX inventory
 
-The Ed25519 implementation is original pure-standard-library code
-following RFC 8032; the RFC 8032 test vector in the test suite is the
-public standard vector. Harbor audit utilities under `audit/`
-(check_licenses.py, sha256_manifest.py, verify_milestones.py) are MIT
-licensed tooling supplied with the task kit.
+Direct runtime drivers are pinned in `requirements.lock`. Transitive
+dependencies are pinned there as well. Container images are declared
+in `docker-compose.yml` and the Dockerfile.
 
-## License grant and AI rights
-
-All original materials are licensed under the MIT License (see
-`LICENSE`). In addition, the contributor grants the commissioning
-party, the platform, and their designated licensees a perpetual,
-irrevocable, worldwide, non-exclusive, royalty-free, transferable, and
-sublicensable license to use, copy, store, distribute, publicly
-display, modify, adapt, translate, reformat, and create derivative
-works from all original materials for training, pre-training,
-post-training, fine-tuning, reinforcement learning, and distillation
-of AI and machine learning models; automated and human benchmark
-evaluation, scoring, calibration, and sandbox isolation auditing; and
-redaction, re-packaging, synthetic augmentation, and incorporation
-into internal or commercial benchmark datasets.
-
-## Third-party dependencies (SPDX)
-
-Machine-readable inventory: `audit/spdx_inventory.json`. The evolved
-modules use only the Python 3.12 standard library. Container and test
-dependencies are permissive only:
-
-| Component | Version | SPDX | Scope |
+| Dependency | Version | SPDX | Scope |
 | --- | --- | --- | --- |
-| python | 3.12-slim | PSF-2.0 | base image |
-| postgres | 16-alpine | PostgreSQL | database image |
-| fastapi | 0.115.6 | MIT | HTTP layer |
-| uvicorn | 0.32.1 | BSD-3-Clause | ASGI server |
-| pydantic | 2.10.3 | MIT | request models |
-| asyncpg | 0.31.0 | Apache-2.0 | PostgreSQL driver |
-| cryptography | 44.0.0 | Apache-2.0 OR BSD-3-Clause | optional accel |
-| pyyaml | 6.0.2 | MIT | task metadata |
-| pytest | 8.3.4 | MIT | test runner |
-| ruff | 0.8.4 | MIT | linter |
+| pg8000 | 1.31.2 | BSD-3-Clause | direct |
+| redis | 5.2.1 | MIT | direct |
+| python-dateutil | 2.9.0.post0 | BSD-3-Clause OR Apache-2.0 | transitive |
+| scramp | 1.4.5 | MIT-0 | transitive |
+| asn1crypto | 1.5.1 | MIT | transitive |
+| six | 1.16.0 | MIT | transitive |
+| python | 3.12-slim | PSF-2.0 | container |
+| postgres | 16.4-alpine | PostgreSQL | container |
+| redis-server | 7.2-alpine | BSD-3-Clause | container |
 
-No copyleft, weak-copyleft, or unknown-license dependency is used;
-`audit/check_licenses.py --strict-unknown --fail-on-weak-copyleft`
-verifies this and the secret/PII scan in `audit/compliance_scan.txt`.
-
-## Verification artifacts
-
-- `audit/compliance_scan.txt`: license policy, secret, and PII scan
-- `audit/spdx_inventory.json`: structured SPDX inventory
-- `audit/SHA256SUMS`: deterministic SHA-256 integrity manifest
-- `audit/mutation_report.json`: semantic mutation results
-- `audit/negative_controls.json`: incomplete-solution controls
-- `milestones/DAG.json` and `milestones/trace.jsonl`: milestone graph
-  and execution telemetry
+The `redis` package declares an `async-timeout` dependency only for
+Python versions below 3.11.3, so it is not part of the Python 3.12
+lock file. No GPL, AGPL or LGPL dependency is used in the
+application, the verifier or the container definitions.
+`audit/spdx_scan.py` regenerates the root `spdx_inventory.json` and
+`audit/compliance_scan.txt`, supports `--out-dir` for read-only
+checkpoint runs, and fails on any copyleft dependency or credential
+pattern hit.

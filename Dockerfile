@@ -1,8 +1,15 @@
 FROM python:3.12-slim
-WORKDIR /srv
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
-COPY environment/app ./app
-EXPOSE 8000
-CMD ["uvicorn", "app.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+WORKDIR /workspace
+COPY requirements.lock ./
+RUN pip install --no-cache-dir -r requirements.lock
+COPY environment/ environment/
+COPY db/init/ db/init/
+COPY fixtures/ fixtures/
+COPY instruction.md ./
+RUN useradd --create-home --uid 10001 ota && chown -R ota:ota /workspace
+USER ota
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --retries=6 --start-period=5s \
+    CMD python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).status)"
+CMD ["python3", "-m", "environment.app.main"]

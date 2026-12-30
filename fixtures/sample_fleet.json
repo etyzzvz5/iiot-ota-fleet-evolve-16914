@@ -1,0 +1,29 @@
+{
+  "seed": 516914,
+  "gateways": [
+    {
+      "id": "gw-9001",
+      "zone": "zone-1",
+      "hardware_abi": "abi-v2",
+      "safety_interlock": false,
+      "active_slot": "A",
+      "firmware": "1.4.0"
+    },
+    {
+      "id": "gw-9002",
+      "zone": "zone-1",
+      "hardware_abi": "abi-v3",
+      "safety_interlock": true,
+      "active_slot": "B",
+      "firmware": "1.4.0"
+    },
+    {
+      "id": "gw-9003",
+      "zone": "zone-2",
+      "hardware_abi": "abi-v3",
+      "safety_interlock": false,
+      "active_slot": "B",
+      "firmware": "1.4.0"
+    }
+  ]
+}

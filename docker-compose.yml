@@ -1,27 +1,137 @@
 services:
-  app:
-    build: .
-    ports:
-      - "8000:8000"
+  db:
+    image: postgres:16.4-alpine
+    mem_limit: 768m
+    cpus: 1.0
     environment:
-      DATABASE_URL: postgresql://ota:ota@db:5432/ota
+      POSTGRES_DB: ota_fleet
+      POSTGRES_USER: ota
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ota -d ota_fleet"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+  cache:
+    image: redis:7.2-alpine
+    mem_limit: 256m
+    cpus: 0.5
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+  api:
+    build: .
+    mem_limit: 768m
+    cpus: 1.0
+    environment:
+      API_HOST: "0.0.0.0"
+      API_PORT: "8080"
+      OTA_CACHE_CAPACITY: "5000"
+      OTA_CACHE_TTL_SECONDS: "3600"
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ota_fleet
+      PGUSER: ota
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+    volumes:
+      - ./environment:/workspace/environment:ro
     depends_on:
       db:
         condition: service_healthy
-    mem_limit: 1g
-    cpus: 1.0
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: ota
-      POSTGRES_PASSWORD: ota
-      POSTGRES_DB: ota
-    volumes:
-      - ./environment/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      cache:
+        condition: service_healthy
+    networks:
+      - internal
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ota -d ota"]
-      interval: 5s
+      test: ["CMD", "python3", "-c", "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).status)"]
+      interval: 10s
       timeout: 3s
-      retries: 10
-    mem_limit: 512m
-    cpus: 1.0
+      retries: 6
+      start_period: 5s
+  solve:
+    build: .
+    mem_limit: 1536m
+    cpus: 2.0
+    environment:
+      API_BASE_URL: http://api:8080
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ota_fleet
+      PGUSER: ota
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+    volumes:
+      - ./environment:/workspace/environment
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+    command: ["sleep", "infinity"]
+  verify:
+    build: .
+    mem_limit: 1536m
+    cpus: 2.0
+    environment:
+      REQUIRE_LIVE_INFRA: "1"
+      API_BASE_URL: http://api:8080
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ota_fleet
+      PGUSER: ota
+      REDIS_HOST: cache
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./environment:/workspace/environment
+      - ./tests:/workspace/tests:ro
+      - ./solution:/workspace/solution:ro
+      - ./audit:/workspace/audit
+      - ./milestones:/workspace/milestones:ro
+      - ./checkpoints:/workspace/checkpoints:ro
+      - ./db:/workspace/db:ro
+      - ./fixtures:/workspace/fixtures:ro
+      - ./instruction.md:/workspace/instruction.md:ro
+      - ./README.md:/workspace/README.md:ro
+      - ./task.yaml:/workspace/task.yaml:ro
+      - ./docker-compose.yml:/workspace/docker-compose.yml:ro
+      - ./Dockerfile:/workspace/Dockerfile:ro
+      - ./requirements.lock:/workspace/requirements.lock:ro
+      - ./spdx_inventory.json:/workspace/spdx_inventory.json:ro
+      - ./LICENSE_AND_PROVENANCE.md:/workspace/LICENSE_AND_PROVENANCE.md:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - internal
+    command: ["bash", "tests/test.sh"]
+
+networks:
+  internal:
+    driver: bridge
+    internal: true

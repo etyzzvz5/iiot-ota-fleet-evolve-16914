@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
-if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  git apply solution/reference.patch
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+TARGET="${1:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+if [ "${ALT:-0}" = "1" ]; then
+  PATCH="$SCRIPT_DIR/alt_impl.patch"
+  LABEL="alternative solution applied"
 else
-  patch -p1 < solution/reference.patch
+  PATCH="$SCRIPT_DIR/reference.patch"
+  LABEL="reference solution applied"
 fi
-echo "reference solution applied"
+python3 "$SCRIPT_DIR/apply_patch.py" "$PATCH" "$TARGET"
+echo "$LABEL"

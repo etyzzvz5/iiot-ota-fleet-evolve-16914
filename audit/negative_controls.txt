@@ -1,0 +1,6 @@
+NC1 planner only partial change: exit=1 rejected=True | Ran 86 tests in 4.658s /  / FAILED (failures=18, skipped=7)
+NC2 signature check removed: exit=1 rejected=True | Ran 86 tests in 6.373s /  / FAILED (failures=2, skipped=7)
+NC3 starting watcher retained: exit=1 rejected=True | Ran 86 tests in 6.992s /  / FAILED (failures=3, skipped=7)
+NC4 starting rollback retained: exit=1 rejected=True | Ran 86 tests in 7.018s /  / FAILED (failures=8, skipped=7)
+NC5 starting planner retained: exit=1 rejected=True | Ran 86 tests in 7.119s /  / FAILED (failures=9, skipped=7)
+all_rejected=True

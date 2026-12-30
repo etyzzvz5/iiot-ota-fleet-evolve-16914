@@ -1,22 +1,50 @@
 id: iiot-ota-fleet-evolve-16914
-title: IIoT canary-ring OTA evolution with Ed25519 ABI gating, auto-halt, A/B rollback
-category: backend
+title: "IIoT canary ring OTA evolution with Ed25519 ABI gating, auto-halt, A/B rollback"
+version: v3.0.0
+category: B4
 difficulty: expert
-seed: 516914
-fleet_size: 320
-zones: 8
+domain: industrial-iot-ota
+instruction: instruction.md
 environment:
   dockerfile: Dockerfile
   compose: docker-compose.yml
-  app_dir: environment/app
-instruction: instruction.md
-solution: solution/solve.sh
+  requirements_lock: requirements.lock
+  seed: 516914
+  gateways: 320
+  zones: 8
+  services:
+    - db
+    - cache
+    - api
+    - solve
+    - verify
+  images:
+    - postgres:16.4-alpine
+    - redis:7.2-alpine
+  drivers:
+    - pg8000==1.31.2
+    - redis==5.2.1
+solution:
+  solve_script: solution/solve.sh
+  reference_patch: solution/reference.patch
+  alt_impl_patch: solution/alt_impl.patch
 tests:
-  - tests/test_outputs.py
-  - tests/test_isolation.py
-  - tests/test_anti_cheat.py
-milestones: milestones/DAG.json
-resources:
+  entry: tests/test.sh
+  files:
+    - tests/test_outputs.py
+    - tests/test_platform.py
+    - tests/test_runtime.py
+    - tests/test_anti_cheat.py
+    - tests/test_live_integration.py
+milestones:
+  dag: milestones/DAG.json
+  checkpoints:
+    - checkpoints/m1
+    - checkpoints/m2
+    - checkpoints/m3
+    - checkpoints/m4
+limits:
   cpus: 2
-  memory_gb: 1.5
-  verifier_timeout_sec: 45
+  memory_mb: 1536
+  verifier_seconds: 600
+license: MIT

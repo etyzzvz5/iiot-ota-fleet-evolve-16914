@@ -1,54 +1,92 @@
-command: python3 -m unittest discover -s tests -v
-patch: solution/alt_impl.patch
-exit_code: 0
-elapsed_sec: 6.34
-
-test_planner_on_unseen_fleet_shape (test_anti_cheat.ShortcutResistanceTests.test_planner_on_unseen_fleet_shape) ... ok
-test_rollback_unknown_gateway_rejected (test_anti_cheat.ShortcutResistanceTests.test_rollback_unknown_gateway_rejected) ... ok
-test_signature_from_other_key_rejected (test_anti_cheat.ShortcutResistanceTests.test_signature_from_other_key_rejected) ... ok
-test_terminal_state_is_final (test_anti_cheat.ShortcutResistanceTests.test_terminal_state_is_final) ... ok
-test_watcher_counts_only_recorded_samples (test_anti_cheat.ShortcutResistanceTests.test_watcher_counts_only_recorded_samples) ... ok
-test_alt_patch_scope (test_isolation.IsolationTests.test_alt_patch_scope) ... ok
-test_app_does_not_import_tests (test_isolation.IsolationTests.test_app_does_not_import_tests) ... ok
-test_evolved_modules_stdlib_only (test_isolation.IsolationTests.test_evolved_modules_stdlib_only) ... ok
-test_no_network_or_process_escapes (test_isolation.IsolationTests.test_no_network_or_process_escapes) ... ok
-test_no_secret_shaped_strings_in_app (test_isolation.IsolationTests.test_no_secret_shaped_strings_in_app) ... ok
-test_reference_patch_scope (test_isolation.IsolationTests.test_reference_patch_scope) ... ok
-test_manifest_endpoint_422_before_dispatch (test_outputs.ApiParityTests.test_manifest_endpoint_422_before_dispatch) ... ok
-test_seed_reproducible (test_outputs.ApiParityTests.test_seed_reproducible) ... ok
-test_v1_gateways_shape (test_outputs.ApiParityTests.test_v1_gateways_shape) ... ok
-test_canonical_manifest_key_order_independent (test_outputs.IntegrationTests.test_canonical_manifest_key_order_independent) ... ok
-test_concurrent_same_key_single_command (test_outputs.IntegrationTests.test_concurrent_same_key_single_command) ... ok
-test_custom_fractions (test_outputs.IntegrationTests.test_custom_fractions) ... ok
-test_heartbeat_halt_blocks_promotion_via_api (test_outputs.IntegrationTests.test_heartbeat_halt_blocks_promotion_via_api) ... ok
-test_manifest_accept_path_via_api (test_outputs.IntegrationTests.test_manifest_accept_path_via_api) ... ok
-test_plan_endpoint_matches_planner (test_outputs.IntegrationTests.test_plan_endpoint_matches_planner) ... ok
-test_rollback_via_api_and_conflict (test_outputs.IntegrationTests.test_rollback_via_api_and_conflict) ... ok
-test_watcher_concurrent_records (test_outputs.IntegrationTests.test_watcher_concurrent_records) ... ok
+test_app_package_has_real_module_depth (test_anti_cheat.TestAntiCheat.test_app_package_has_real_module_depth) ... ok
+test_imports_stay_inside_the_declared_allowlist (test_anti_cheat.TestAntiCheat.test_imports_stay_inside_the_declared_allowlist) ... ok
+test_main_entry_reaches_every_app_module (test_anti_cheat.TestAntiCheat.test_main_entry_reaches_every_app_module) ... ok
+test_no_grader_paths_referenced_in_app (test_anti_cheat.TestAntiCheat.test_no_grader_paths_referenced_in_app) ... ok
+test_no_secret_shaped_strings_in_app (test_anti_cheat.TestAntiCheat.test_no_secret_shaped_strings_in_app) ... ok
+test_real_infrastructure_clients_are_wired (test_anti_cheat.TestAntiCheat.test_real_infrastructure_clients_are_wired) ... ok
+test_starting_source_has_no_spoiler_markers (test_anti_cheat.TestAntiCheat.test_starting_source_has_no_spoiler_markers) ... ok
+test_01_health_reports_real_postgres_and_redis (test_live_integration.TestLiveIntegration.test_01_health_reports_real_postgres_and_redis) ... skipped 'live infrastructure is not configured'
+test_02_postgres_schema_and_seeded_registry (test_live_integration.TestLiveIntegration.test_02_postgres_schema_and_seeded_registry) ... skipped 'live infrastructure is not configured'
+test_03_plan_persists_waves_and_cache_state (test_live_integration.TestLiveIntegration.test_03_plan_persists_waves_and_cache_state) ... skipped 'live infrastructure is not configured'
+test_04_manifest_gate_persists_decisions (test_live_integration.TestLiveIntegration.test_04_manifest_gate_persists_decisions) ... skipped 'live infrastructure is not configured'
+test_05_heartbeats_persist_and_halt_promotion (test_live_integration.TestLiveIntegration.test_05_heartbeats_persist_and_halt_promotion) ... skipped 'live infrastructure is not configured'
+test_06_rollback_command_persists_slot_flip (test_live_integration.TestLiveIntegration.test_06_rollback_command_persists_slot_flip) ... skipped 'live infrastructure is not configured'
+test_07_direct_cache_round_trip_and_metrics (test_live_integration.TestLiveIntegration.test_07_direct_cache_round_trip_and_metrics) ... skipped 'live infrastructure is not configured'
+test_heartbeat_halt_blocks_promotion_via_api (test_outputs.ApiTests.test_heartbeat_halt_blocks_promotion_via_api) ... ok
+test_manifest_accept_path_via_api (test_outputs.ApiTests.test_manifest_accept_path_via_api) ... ok
+test_manifest_endpoint_422_before_dispatch (test_outputs.ApiTests.test_manifest_endpoint_422_before_dispatch) ... ok
+test_plan_endpoint_matches_planner (test_outputs.ApiTests.test_plan_endpoint_matches_planner) ... ok
+test_rollback_via_api_and_conflict (test_outputs.ApiTests.test_rollback_via_api_and_conflict) ... ok
+test_seed_reproducible (test_outputs.ApiTests.test_seed_reproducible) ... ok
+test_v1_gateways_shape (test_outputs.ApiTests.test_v1_gateways_shape) ... ok
 test_abi_mismatch_rejected_422 (test_outputs.ManifestTests.test_abi_mismatch_rejected_422) ... ok
-test_malformed_digest_and_missing_field_rejected (test_outputs.ManifestTests.test_malformed_digest_and_missing_field_rejected) ... ok
+test_canonical_bytes_exact (test_outputs.ManifestTests.test_canonical_bytes_exact) ... ok
+test_canonical_key_order_independent (test_outputs.ManifestTests.test_canonical_key_order_independent) ... ok
 test_rfc8032_vector (test_outputs.ManifestTests.test_rfc8032_vector) ... ok
+test_signature_encoding_rejected (test_outputs.ManifestTests.test_signature_encoding_rejected) ... ok
+test_signature_from_other_key_rejected (test_outputs.ManifestTests.test_signature_from_other_key_rejected) ... ok
+test_structural_reasons (test_outputs.ManifestTests.test_structural_reasons) ... ok
 test_tampered_manifest_rejected_422 (test_outputs.ManifestTests.test_tampered_manifest_rejected_422) ... ok
 test_valid_manifest_accepted (test_outputs.ManifestTests.test_valid_manifest_accepted) ... ok
-test_deterministic (test_outputs.PlannerTests.test_deterministic) ... ok
+test_custom_fractions (test_outputs.PlannerTests.test_custom_fractions) ... ok
+test_deterministic_under_shuffle (test_outputs.PlannerTests.test_deterministic_under_shuffle) ... ok
+test_empty_and_single_gateway_fleets (test_outputs.PlannerTests.test_empty_and_single_gateway_fleets) ... ok
 test_interlock_never_scheduled (test_outputs.PlannerTests.test_interlock_never_scheduled) ... ok
 test_invalid_fractions_rejected (test_outputs.PlannerTests.test_invalid_fractions_rejected) ... ok
 test_quotas_exact (test_outputs.PlannerTests.test_quotas_exact) ... ok
 test_three_cumulative_waves (test_outputs.PlannerTests.test_three_cumulative_waves) ... ok
+test_unseen_fleet_shape (test_outputs.PlannerTests.test_unseen_fleet_shape) ... ok
 test_waves_disjoint_and_complete (test_outputs.PlannerTests.test_waves_disjoint_and_complete) ... ok
 test_16_concurrent_updates_consistent (test_outputs.RollbackTests.test_16_concurrent_updates_consistent) ... ok
 test_begin_idempotent_per_key (test_outputs.RollbackTests.test_begin_idempotent_per_key) ... ok
+test_concurrent_same_key_single_command (test_outputs.RollbackTests.test_concurrent_same_key_single_command) ... ok
 test_illegal_transitions_rejected (test_outputs.RollbackTests.test_illegal_transitions_rejected) ... ok
+test_rollback_restores_origin_after_interleaved_flip (test_outputs.RollbackTests.test_rollback_restores_origin_after_interleaved_flip) ... ok
 test_rollback_restores_slot (test_outputs.RollbackTests.test_rollback_restores_slot) ... ok
+test_terminal_rolled_back_is_final (test_outputs.RollbackTests.test_terminal_rolled_back_is_final) ... ok
 test_unknown_gateway_rejected (test_outputs.RollbackTests.test_unknown_gateway_rejected) ... ok
 test_verified_flips_slot (test_outputs.RollbackTests.test_verified_flips_slot) ... ok
+test_concurrent_records (test_outputs.WatcherTests.test_concurrent_records) ... ok
 test_exactly_4pct_does_not_halt (test_outputs.WatcherTests.test_exactly_4pct_does_not_halt) ... ok
 test_failure_rate_over_4pct_halts_and_latches (test_outputs.WatcherTests.test_failure_rate_over_4pct_halts_and_latches) ... ok
 test_healthy_ring_promotes (test_outputs.WatcherTests.test_healthy_ring_promotes) ... ok
 test_small_sample_does_not_halt (test_outputs.WatcherTests.test_small_sample_does_not_halt) ... ok
-test_watchdog_spike_halts (test_outputs.WatcherTests.test_watchdog_spike_halts) ... ok
+test_stats_shape (test_outputs.WatcherTests.test_stats_shape) ... ok
+test_watchdog_spike_halts_at_limit (test_outputs.WatcherTests.test_watchdog_spike_halts_at_limit) ... ok
+test_audit_chain (test_platform.TestAuditRepositoryReporting.test_audit_chain) ... ok
+test_explain_plan_parsing (test_platform.TestAuditRepositoryReporting.test_explain_plan_parsing) ... ok
+test_health_registry (test_platform.TestAuditRepositoryReporting.test_health_registry) ... ok
+test_query_shapes_use_bound_parameters (test_platform.TestAuditRepositoryReporting.test_query_shapes_use_bound_parameters) ... ok
+test_rollout_report_views (test_platform.TestAuditRepositoryReporting.test_rollout_report_views) ... ok
+test_rollup_and_rendering (test_platform.TestAuditRepositoryReporting.test_rollup_and_rendering) ... ok
+test_capacity_arithmetic (test_platform.TestCapacityMetricsQueue.test_capacity_arithmetic) ... ok
+test_counters_and_latency (test_platform.TestCapacityMetricsQueue.test_counters_and_latency) ... ok
+test_dispatch_queue_backoff_doubles (test_platform.TestCapacityMetricsQueue.test_dispatch_queue_backoff_doubles) ... ok
+test_dispatch_queue_retry_and_dead_letter (test_platform.TestCapacityMetricsQueue.test_dispatch_queue_retry_and_dead_letter) ... ok
+test_rate_limiters (test_platform.TestCapacityMetricsQueue.test_rate_limiters) ... ok
+test_service_metrics_snapshot (test_platform.TestCapacityMetricsQueue.test_service_metrics_snapshot) ... ok
+test_manual_clock_and_windows (test_platform.TestClockValidationModels.test_manual_clock_and_windows) ... ok
+test_records_round_trip (test_platform.TestClockValidationModels.test_records_round_trip) ... ok
+test_validation_helpers (test_platform.TestClockValidationModels.test_validation_helpers) ... ok
+test_config_from_env_and_profiles (test_platform.TestConfigAndErrors.test_config_from_env_and_profiles) ... ok
+test_config_overrides_are_checked (test_platform.TestConfigAndErrors.test_config_overrides_are_checked) ... ok
+test_config_rejects_incoherent_values (test_platform.TestConfigAndErrors.test_config_rejects_incoherent_values) ... ok
+test_default_config_values (test_platform.TestConfigAndErrors.test_default_config_values) ... ok
+test_error_shapes (test_platform.TestConfigAndErrors.test_error_shapes) ... ok
+test_fleet_index_views (test_platform.TestFleetSeedAndIndex.test_fleet_index_views) ... ok
+test_seed_summary_and_validation (test_platform.TestFleetSeedAndIndex.test_seed_summary_and_validation) ... ok
+test_canonical_json_and_digest (test_platform.TestSerialisationAndSchema.test_canonical_json_and_digest) ... ok
+test_gateway_encoding_round_trip (test_platform.TestSerialisationAndSchema.test_gateway_encoding_round_trip) ... ok
+test_schema_migration (test_platform.TestSerialisationAndSchema.test_schema_migration) ... ok
+test_health_gateways_metrics_over_tcp (test_runtime.TestHttpTransport.test_health_gateways_metrics_over_tcp) ... ok
+test_unknown_route_and_gateway_over_tcp (test_runtime.TestHttpTransport.test_unknown_route_and_gateway_over_tcp) ... ok
+test_build_controller_without_env_keeps_local_components (test_runtime.TestRuntimeDiagnostics.test_build_controller_without_env_keeps_local_components) ... ok
+test_dependency_stores_report_disabled_without_env (test_runtime.TestRuntimeDiagnostics.test_dependency_stores_report_disabled_without_env) ... ok
+test_diagnostics_cover_every_module_without_live_infra (test_runtime.TestRuntimeDiagnostics.test_diagnostics_cover_every_module_without_live_infra) ... ok
+test_runtime_trace_reaches_every_module (test_runtime.TestRuntimeDiagnostics.test_runtime_trace_reaches_every_module) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 6.228s
+Ran 86 tests in 17.063s
 
-OK
+OK (skipped=7)
+alt_impl exit=0 expect=pass

@@ -1,9 +1,0 @@
-{
-  "id": "m4",
-  "title": "Full evolution: auto-halt and A/B rollback included",
-  "patch": "m4.patch",
-  "verify": "verify.sh",
-  "tests": [
-    "tests.test_outputs"
-  ]
-}

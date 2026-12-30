@@ -1,0 +1,17 @@
+.git
+__pycache__
+*.pyc
+.ruff_cache
+tests
+verifier
+solution
+checkpoints
+audit
+verification
+milestones
+docs
+README.md
+LICENSE_AND_PROVENANCE.md
+spdx_inventory.json
+task.yaml
+docker-compose.yml

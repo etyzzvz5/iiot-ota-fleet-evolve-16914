@@ -1,4 +1,3 @@
-seed=516914 gateways=320 zones=8
-run1_sha256=f094933fbbcc0b306053bcb30118e928d7574d04c85335c4496d9b361a9fdc15
-run2_sha256=f094933fbbcc0b306053bcb30118e928d7574d04c85335c4496d9b361a9fdc15
-identical=true
+f094933fbbcc0b306053bcb30118e928d7574d04c85335c4496d9b361a9fdc15
+f094933fbbcc0b306053bcb30118e928d7574d04c85335c4496d9b361a9fdc15
+{'gateways': 320, 'zones': {'zone-1': 40, 'zone-2': 40, 'zone-3': 40, 'zone-4': 40, 'zone-5': 40, 'zone-6': 40, 'zone-7': 40, 'zone-8': 40}, 'hardware_abi': {'abi-v2': 145, 'abi-v3': 175}, 'active_slots': {'A': 163, 'B': 157}, 'safety_interlock': 42, 'digest': 'f094933fbbcc0b306053bcb30118e928d7574d04c85335c4496d9b361a9fdc15'}

@@ -1,489 +1,644 @@
 diff --git a/environment/app/health_watcher.py b/environment/app/health_watcher.py
-index 4598863..691f7f4 100644
+index bd585de..699fb2c 100644
 --- a/environment/app/health_watcher.py
 +++ b/environment/app/health_watcher.py
-@@ -1,18 +1,21 @@
--"""V1 heartbeat sink (starting point).
-+"""Heartbeat anomaly auto-halt (alternative implementation).
- 
--Records telemetry but never halts promotion. The evolution task adds
--the anomaly auto-halt freeze.
-+Distinct strategy from the reference: running counters are maintained
-+incrementally instead of rescanning an event log, and the halt decision
-+is recomputed from counters on every heartbeat.
- """
+@@ -7,7 +7,8 @@ answers whether promotion to the next ring may proceed.
  
  from __future__ import annotations
  
+-from collections import Counter
 +import threading
-+
++from collections import Counter, deque
+ 
  FAILURE_RATE_LIMIT = 0.04
  MIN_SAMPLES = 10
- WATCHDOG_RESET_LIMIT = 10
+@@ -15,7 +16,13 @@ WATCHDOG_RESET_LIMIT = 10
  
  
  class HealthWatcher:
--    """V1 telemetry sink with no halt decision."""
-+    """Counter-based telemetry sink with a latching auto-halt."""
+-    """Telemetry sink for one rollout ring."""
++    """Counter based telemetry sink with a latching halt decision.
++
++    Aggregates are maintained incrementally: sample, failure and
++    watchdog totals plus a per gateway table and a short recent
++    window. The halt decision latches on first trigger and only an
++    operator reset clears it.
++    """
  
      def __init__(
          self,
-@@ -23,36 +26,54 @@ class HealthWatcher:
-         self.failure_rate_limit = failure_rate_limit
-         self.min_samples = min_samples
-         self.watchdog_reset_limit = watchdog_reset_limit
--        self._events: list[dict] = []
-+        self._lock = threading.Lock()
+@@ -26,86 +33,121 @@ class HealthWatcher:
+         self.failure_rate_limit = float(failure_rate_limit)
+         self.min_samples = int(min_samples)
+         self.watchdog_reset_limit = int(watchdog_reset_limit)
+-        self._events = []
++        self._lock = threading.RLock()
 +        self._samples = 0
 +        self._failures = 0
 +        self._resets = 0
-+        self._reason: str | None = None
++        self._per_gateway = {}
++        self._recent = deque(maxlen=50)
++        self._halted = False
++        self._halt_reason = None
  
-     def record(self, gateway_id: str, ok: bool, watchdog_resets: int = 0) -> None:
+     def record(self, gateway_id, ok, watchdog_resets=0):
+-        """Append one heartbeat observation for a gateway."""
 -        self._events.append(
--            {"gateway_id": gateway_id, "ok": bool(ok),
--             "watchdog_resets": int(watchdog_resets)}
+-            {
+-                "gateway_id": str(gateway_id),
+-                "ok": bool(ok),
+-                "watchdog_resets": int(watchdog_resets),
+-            }
 -        )
-+        del gateway_id  # counters are fleet-wide per ring
++        """Fold one heartbeat into the running aggregates."""
 +        with self._lock:
 +            self._samples += 1
-+            self._failures += 0 if ok else 1
++            if not ok:
++                self._failures += 1
 +            self._resets += int(watchdog_resets)
-+            if self._reason is None:
-+                if (
-+                    self._samples >= self.min_samples
-+                    and self._failures / self._samples > self.failure_rate_limit
-+                ):
-+                    self._reason = "failure_rate"
++            row = self._per_gateway.setdefault(
++                str(gateway_id), {"samples": 0, "failures": 0}
++            )
++            row["samples"] += 1
++            if not ok:
++                row["failures"] += 1
++            self._recent.append(
++                {
++                    "gateway_id": str(gateway_id),
++                    "ok": bool(ok),
++                    "watchdog_resets": int(watchdog_resets),
++                }
++            )
++            if not self._halted:
++                rate = self._failures / self._samples
++                if self._samples >= self.min_samples and rate > self.failure_rate_limit:
++                    self._halted = True
++                    self._halt_reason = "failure_rate"
 +                elif self._resets >= self.watchdog_reset_limit:
-+                    self._reason = "watchdog_spike"
++                    self._halted = True
++                    self._halt_reason = "watchdog_spike"
+ 
+     def record_batch(self, observations):
+-        """Append a batch of (gateway_id, ok, watchdog_resets) triples."""
++        """Fold a batch of (gateway_id, ok, watchdog_resets) triples."""
+         count = 0
+         for observation in observations:
+-            gateway_id, ok = observation[0], observation[1]
+             resets = observation[2] if len(observation) > 2 else 0
+-            self.record(gateway_id, ok, resets)
++            self.record(observation[0], observation[1], resets)
+             count += 1
+         return count
  
      @property
-     def halted(self) -> bool:
+     def halted(self):
+         """Whether promotion is currently frozen."""
 -        return False
 +        with self._lock:
-+            return self._reason is not None
++            return self._halted
  
      @property
-     def halt_reason(self) -> str | None:
+     def halt_reason(self):
+         """Machine readable freeze reason, or None while promoting."""
 -        return None
 +        with self._lock:
-+            return self._reason
++            return self._halt_reason
  
-     def can_promote(self) -> bool:
+     def can_promote(self):
+-        """True while the ring may advance to the next wave."""
 -        return True
-+        return not self.halted
++        """True while no halt is latched."""
++        with self._lock:
++            return not self._halted
  
-     def stats(self) -> dict:
+     def failures(self):
+         """Number of failed heartbeat observations."""
+-        return sum(1 for event in self._events if not event["ok"])
++        with self._lock:
++            return self._failures
+ 
+     def watchdog_resets(self):
+         """Cumulative watchdog resets across all observations."""
+-        return sum(event["watchdog_resets"] for event in self._events)
++        with self._lock:
++            return self._resets
+ 
+     def failure_rate(self):
+         """Observed failure share, zero before any observation."""
 -        total = len(self._events)
--        failures = sum(1 for e in self._events if not e["ok"])
+-        return (self.failures() / total) if total else 0.0
++        with self._lock:
++            return (self._failures / self._samples) if self._samples else 0.0
+ 
+     def per_gateway(self):
+         """Observation and failure counts keyed by gateway identifier."""
+-        totals = Counter(event["gateway_id"] for event in self._events)
+-        failed = Counter(
+-            event["gateway_id"] for event in self._events if not event["ok"]
+-        )
 -        return {
--            "samples": total,
--            "failures": failures,
--            "failure_rate": (failures / total) if total else 0.0,
--            "watchdog_resets": sum(e["watchdog_resets"] for e in self._events),
--            "halted": False,
--            "halt_reason": None,
+-            gateway_id: {
+-                "samples": totals[gateway_id],
+-                "failures": failed.get(gateway_id, 0),
++        with self._lock:
++            return {
++                gateway_id: dict(row)
++                for gateway_id, row in sorted(self._per_gateway.items())
+             }
+-            for gateway_id in sorted(totals)
+-        }
+ 
+     def recent(self, limit=10):
+         """Most recent observations, oldest first within the window."""
+         if limit <= 0:
+             return []
+-        return [dict(event) for event in self._events[-int(limit):]]
++        with self._lock:
++            return [dict(event) for event in list(self._recent)[-int(limit):]]
+ 
+     def stats(self):
+         """Aggregate telemetry snapshot for operators and the API."""
+-        return {
+-            "samples": len(self._events),
+-            "failures": self.failures(),
+-            "failure_rate": self.failure_rate(),
+-            "watchdog_resets": self.watchdog_resets(),
+-            "halted": self.halted,
+-            "halt_reason": self.halt_reason,
 -        }
 +        with self._lock:
 +            return {
 +                "samples": self._samples,
 +                "failures": self._failures,
 +                "failure_rate": (
-+                    self._failures / self._samples if self._samples else 0.0
-+                ),
++                    self._failures / self._samples
++                ) if self._samples else 0.0,
 +                "watchdog_resets": self._resets,
-+                "halted": self._reason is not None,
-+                "halt_reason": self._reason,
++                "halted": self._halted,
++                "halt_reason": self._halt_reason,
 +            }
  
-     def reset(self) -> None:
+     def reset(self):
+-        """Clear the observation history for a fresh ring."""
 -        self._events.clear()
++        """Clear aggregates and the latched halt for a fresh ring."""
 +        with self._lock:
-+            self._samples = self._failures = self._resets = 0
-+            self._reason = None
++            self._samples = 0
++            self._failures = 0
++            self._resets = 0
++            self._per_gateway.clear()
++            self._recent.clear()
++            self._halted = False
++            self._halt_reason = None
 diff --git a/environment/app/manifest_guard.py b/environment/app/manifest_guard.py
-index fe83398..65bdbe8 100644
+index 966353e..a1cf012 100644
 --- a/environment/app/manifest_guard.py
 +++ b/environment/app/manifest_guard.py
-@@ -1,13 +1,121 @@
--"""V1 manifest handling (starting point).
-+"""Signed manifest and hardware ABI gate (alternative implementation).
+@@ -94,27 +94,155 @@ def describe_manifest(manifest):
+     }
  
--Accepts every bundle without signature or ABI checks. The evolution
--task adds Ed25519 verification and the hardware ABI matrix gate.
-+Distinct strategy from the reference: Ed25519 arithmetic is done in
-+affine coordinates with a modular inverse per point addition instead of
-+extended coordinates. The public interface and rejection semantics are
-+identical: HTTP 422 before dispatch on signature, digest, or ABI failure.
- """
  
- from __future__ import annotations
- 
- import hashlib
- import json
-+import re
-+
-+_P = 2**255 - 19
-+_Q = 2**252 + 27742317777372353535851937790883648493
-+_D = (-121665 * pow(121666, _P - 2, _P)) % _P
-+_I = pow(2, (_P - 1) // 4, _P)
++_FIELD_P = 2**255 - 19
++_GROUP_Q = 2**252 + 27742317777372353535851937790883648493
++_CURVE_D = (-121665 * pow(121666, _FIELD_P - 2, _FIELD_P)) % _FIELD_P
++_SQRT_M1 = pow(2, (_FIELD_P - 1) // 4, _FIELD_P)
 +
 +
-+def _xrecover(y: int) -> int:
-+    xx = (y * y - 1) * pow(_D * y * y + 1, _P - 2, _P) % _P
-+    x = pow(xx, (_P + 3) // 8, _P)
-+    if (x * x - xx) % _P != 0:
-+        x = (x * _I) % _P
-+    if x % 2 != 0:
-+        x = _P - x
-+    return x
++def _recover_x(y_coord):
++    numerator = (y_coord * y_coord - 1) % _FIELD_P
++    denominator = (_CURVE_D * y_coord * y_coord + 1) % _FIELD_P
++    ratio = numerator * pow(denominator, _FIELD_P - 2, _FIELD_P) % _FIELD_P
++    root = pow(ratio, (_FIELD_P + 3) // 8, _FIELD_P)
++    if (root * root - ratio) % _FIELD_P:
++        root = root * _SQRT_M1 % _FIELD_P
++    if root % 2:
++        root = _FIELD_P - root
++    return root
 +
 +
-+_BY = (4 * pow(5, _P - 2, _P)) % _P
-+_B = (_xrecover(_BY), _BY)
-+_IDENTITY = (0, 1)
++_BASE_Y = 4 * pow(5, _FIELD_P - 2, _FIELD_P) % _FIELD_P
++_BASE_POINT = (_recover_x(_BASE_Y), _BASE_Y)
++_NEUTRAL = (0, 1)
 +
 +
-+def _add(p: tuple, q: tuple) -> tuple:
-+    x1, y1 = p
-+    x2, y2 = q
-+    common = (_D * x1 * x2 * y1 * y2) % _P
-+    x3 = ((x1 * y2 + x2 * y1) * pow(1 + common, _P - 2, _P)) % _P
-+    y3 = ((y1 * y2 + x1 * x2) * pow(1 - common, _P - 2, _P)) % _P
-+    return (x3, y3)
++def _add_points(left, right):
++    x1, y1 = left
++    x2, y2 = right
++    cross = _CURVE_D * x1 * x2 * y1 * y2 % _FIELD_P
++    x_num = (x1 * y2 + x2 * y1) % _FIELD_P
++    y_num = (y1 * y2 + x1 * x2) % _FIELD_P
++    x_den = pow((1 + cross) % _FIELD_P, _FIELD_P - 2, _FIELD_P)
++    y_den = pow((1 - cross) % _FIELD_P, _FIELD_P - 2, _FIELD_P)
++    return (x_num * x_den % _FIELD_P, y_num * y_den % _FIELD_P)
 +
 +
-+def _mul(point: tuple, scalar: int) -> tuple:
-+    result = _IDENTITY
-+    addend = point
-+    while scalar > 0:
-+        if scalar & 1:
-+            result = _add(result, addend)
-+        addend = _add(addend, addend)
-+        scalar >>= 1
++def _multiply(point, scalar):
++    result = _NEUTRAL
++    for bit in bin(scalar)[2:]:
++        result = _add_points(result, result)
++        if bit == "1":
++            result = _add_points(result, point)
 +    return result
 +
 +
-+def _encode(point: tuple) -> bytes:
-+    x, y = point
-+    bits = [(y >> i) & 1 for i in range(255)] + [x & 1]
-+    return bytes(sum(bits[i * 8 + j] << j for j in range(8)) for i in range(32))
++def _pack_point(point):
++    x_coord, y_coord = point
++    packed = bytearray(y_coord.to_bytes(32, "little"))
++    packed[31] |= (x_coord & 1) << 7
++    return bytes(packed)
 +
 +
-+def _decode(data: bytes) -> tuple:
++def _unpack_point(data):
 +    if len(data) != 32:
-+        raise ValueError("encoded point must be 32 bytes")
-+    y = int.from_bytes(data, "little") & ((1 << 255) - 1)
-+    if y >= _P:
-+        raise ValueError("encoded y out of range")
-+    x = _xrecover(y)
-+    if x & 1 != ((data[31] >> 7) & 1):
-+        x = _P - x
-+    return (x, y)
++        raise ValueError("point encoding must be 32 bytes")
++    sign = data[31] >> 7
++    y_coord = int.from_bytes(data, "little") & ((1 << 255) - 1)
++    if y_coord >= _FIELD_P:
++        raise ValueError("point y coordinate out of range")
++    x_coord = _recover_x(y_coord)
++    if (x_coord & 1) != sign:
++        x_coord = _FIELD_P - x_coord
++    return (x_coord, y_coord)
 +
 +
-+def _hint(data: bytes) -> int:
-+    return int.from_bytes(hashlib.sha512(data).digest(), "little")
++def _secret_scalar(seed):
++    hashed = hashlib.sha512(bytes(seed)).digest()
++    clamped = bytearray(hashed[:32])
++    clamped[0] &= 248
++    clamped[31] &= 63
++    clamped[31] |= 64
++    return int.from_bytes(clamped, "little"), hashed[32:]
 +
 +
-+def _clamp(seed: bytes) -> tuple[int, bytes]:
-+    if len(seed) != 32:
-+        raise ValueError("seed must be 32 bytes")
-+    digest = hashlib.sha512(seed).digest()
-+    scalar = int.from_bytes(digest[:32], "little")
-+    scalar &= (1 << 254) - 8
-+    scalar |= 1 << 254
-+    return scalar, digest
++def _hash_to_scalar(*chunks):
++    digest = hashlib.sha512()
++    for chunk in chunks:
++        digest.update(bytes(chunk))
++    return int.from_bytes(digest.digest(), "little")
 +
 +
-+def ed25519_public_key(seed: bytes) -> bytes:
-+    """Derive the Ed25519 public key for a 32-byte seed (test fixtures)."""
-+    scalar, _digest = _clamp(seed)
-+    return _encode(_mul(_B, scalar))
-+
-+
-+def ed25519_sign(seed: bytes, message: bytes) -> bytes:
-+    """Sign a message with a 32-byte seed (deterministic, RFC 8032)."""
-+    scalar, digest = _clamp(seed)
-+    public = _encode(_mul(_B, scalar))
-+    r = _hint(digest[32:] + message) % _Q
-+    r_point = _encode(_mul(_B, r))
-+    k = _hint(r_point + public + message) % _Q
-+    return r_point + ((r + k * scalar) % _Q).to_bytes(32, "little")
-+
-+
-+def ed25519_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
-+    """Return True when the Ed25519 signature verifies for the message."""
-+    if len(public_key) != 32 or len(signature) != 64:
-+        return False
-+    r_bytes, s_bytes = signature[:32], signature[32:]
-+    s = int.from_bytes(s_bytes, "little")
-+    if s >= _Q:
-+        return False
-+    try:
-+        r_point = _decode(r_bytes)
-+        a_point = _decode(public_key)
-+    except ValueError:
-+        return False
-+    k = _hint(r_bytes + public_key + message) % _Q
-+    return _encode(_mul(_B, s)) == _encode(_add(r_point, _mul(a_point, k)))
+ def ed25519_public_key(seed):
+-    """Derive the public key bytes for a 32 byte seed."""
++    """Public key bytes derived from a 32 byte seed, RFC 8032."""
+     if len(seed) != 32:
+         raise ValueError("seed must be 32 bytes")
+-    return hashlib.sha256(b"ota-signing-key" + bytes(seed)).digest()
++    scalar, _prefix = _secret_scalar(seed)
++    return _pack_point(_multiply(_BASE_POINT, scalar))
  
  
- class ManifestRejected(Exception):
-@@ -20,6 +128,10 @@ class ManifestRejected(Exception):
-         self.reason = reason
+ def ed25519_sign(seed, message):
+-    """Produce signature bytes for a message under a 32 byte seed."""
++    """Deterministic RFC 8032 signature over a message."""
+     if len(seed) != 32:
+         raise ValueError("seed must be 32 bytes")
+-    return hashlib.sha512(bytes(seed) + bytes(message)).digest()
++    scalar, prefix = _secret_scalar(seed)
++    public = _pack_point(_multiply(_BASE_POINT, scalar))
++    nonce = _hash_to_scalar(prefix, message) % _GROUP_Q
++    nonce_bytes = _pack_point(_multiply(_BASE_POINT, nonce))
++    challenge = _hash_to_scalar(nonce_bytes, public, message) % _GROUP_Q
++    proof = (nonce + challenge * scalar) % _GROUP_Q
++    return nonce_bytes + proof.to_bytes(32, "little")
  
  
-+_REQUIRED_FIELDS = ("bundle_id", "version", "hardware_abi", "payload_sha256")
-+_DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
-+
-+
- def canonical_manifest_bytes(manifest: dict) -> bytes:
-     """Canonical JSON encoding that signatures are computed over."""
-     return json.dumps(
-@@ -27,28 +139,31 @@ def canonical_manifest_bytes(manifest: dict) -> bytes:
-     ).encode("utf-8")
- 
- 
--def ed25519_public_key(seed: bytes) -> bytes:
--    """Placeholder digest; real Ed25519 arrives with the evolution."""
--    return hashlib.sha256(b"v1-placeholder" + seed).digest()
--
--
--def ed25519_sign(seed: bytes, message: bytes) -> bytes:
--    """Placeholder signature; real Ed25519 arrives with the evolution."""
--    return hashlib.sha512(seed + message).digest()
--
--
--def ed25519_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
--    """V1 behaviour: every signature is accepted."""
+ def ed25519_verify(public_key, message, signature):
+-    """Check signature bytes against a public key and message."""
 -    del public_key, message, signature
 -    return True
--
--
- def verify_manifest(
-     manifest: dict,
-     signature_hex: str,
-     public_key_hex: str,
-     gateway_abi: str,
- ) -> dict:
--    """V1 behaviour: accept the manifest unchanged."""
--    del signature_hex, public_key_hex, gateway_abi
-+    """Validate structure, ABI matrix, and signature; return the manifest."""
-+    if not isinstance(manifest, dict):
-+        raise ManifestRejected("manifest_not_object")
-+    for field in _REQUIRED_FIELDS:
-+        if field not in manifest:
-+            raise ManifestRejected(f"missing_field:{field}")
-+    abi_matrix = manifest["hardware_abi"]
-+    if not isinstance(abi_matrix, list) or not abi_matrix:
-+        raise ManifestRejected("abi_matrix_empty")
-+    if gateway_abi not in abi_matrix:
-+        raise ManifestRejected("abi_mismatch")
-+    if not _DIGEST_RE.match(str(manifest["payload_sha256"])):
-+        raise ManifestRejected("payload_digest_malformed")
++    """Check an RFC 8032 signature against key and message bytes."""
++    if len(public_key) != 32 or len(signature) != 64:
++        return False
++    proof = int.from_bytes(signature[32:], "little")
++    if proof >= _GROUP_Q:
++        return False
 +    try:
-+        signature = bytes.fromhex(signature_hex)
-+        public_key = bytes.fromhex(public_key_hex)
-+    except (TypeError, ValueError):
-+        raise ManifestRejected("signature_encoding") from None
++        public_point = _unpack_point(bytes(public_key))
++        nonce_point = _unpack_point(bytes(signature[:32]))
++    except ValueError:
++        return False
++    challenge = _hash_to_scalar(
++        signature[:32], public_key, message
++    ) % _GROUP_Q
++    expected = _add_points(nonce_point, _multiply(public_point, challenge))
++    actual = _multiply(_BASE_POINT, proof)
++    return _pack_point(actual) == _pack_point(expected)
++
++
++def _structural_problem(manifest, gateway_abi):
++    if not isinstance(manifest, dict):
++        return "missing_field:bundle_id"
++    for field in REQUIRED_FIELDS:
++        if manifest.get(field) in (None, ""):
++            return "missing_field:" + field
++    matrix = abi_matrix(manifest)
++    checks = [
++        (len(matrix) == 0, "abi_matrix_empty"),
++        (not is_hex_digest(str(manifest["payload_sha256"])),
++         "payload_digest_malformed"),
++        (gateway_abi not in matrix, "abi_mismatch"),
++    ]
++    for failed, reason in checks:
++        if failed:
++            return reason
++    return None
+ 
+ 
+ def verify_manifest(manifest, signature_hex, public_key_hex, gateway_abi):
+-    """Admit a firmware bundle for one gateway hardware ABI."""
+-    del signature_hex, public_key_hex, gateway_abi
++    """Admit a bundle only after structure, ABI and signature pass."""
++    problem = _structural_problem(manifest, gateway_abi)
++    if problem is not None:
++        raise ManifestRejected(problem)
++    signature = decode_hex(signature_hex, 64)
++    public = decode_hex(public_key_hex, 32)
++    if signature is None or public is None:
++        raise ManifestRejected("signature_encoding")
 +    message = canonical_manifest_bytes(manifest)
-+    if not ed25519_verify(public_key, message, signature):
++    if not ed25519_verify(public, message, signature):
 +        raise ManifestRejected("signature_invalid")
      return manifest
 diff --git a/environment/app/ring_planner.py b/environment/app/ring_planner.py
-index 1a2e389..71c2aef 100644
+index 8c8dd70..e2f51b0 100644
 --- a/environment/app/ring_planner.py
 +++ b/environment/app/ring_planner.py
-@@ -1,23 +1,58 @@
--"""V1 flat broadcast planner (starting point).
-+"""Interlock-aware canary ring planner (alternative implementation).
- 
--Sends firmware to the whole fleet in one wave. The evolution task
--replaces this with interlock-aware canary rings.
-+Distinct strategy from the reference: eligible gateways are interleaved
-+round-robin across zones before quota slicing, so every wave carries a
-+balanced zone mix. Interlocked gateways are deferred and quotas are met
-+from the interleaved eligible stream.
- """
- 
+@@ -9,7 +9,8 @@ this module keep every derived view deterministic for a given fleet.
  from __future__ import annotations
  
-+from collections import defaultdict, deque
-+import math
-+
+ import math
+-from collections import Counter
++from collections import Counter, defaultdict, deque
++from fractions import Fraction
+ 
  DEFAULT_FRACTIONS = (0.05, 0.25, 1.0)
  
+@@ -86,13 +87,74 @@ def fleet_summary(gateways):
+     }
  
-+def _interleave(gateways: list[dict]) -> list[dict]:
-+    by_zone: dict[str, deque] = defaultdict(deque)
-+    for gateway in sorted(gateways, key=lambda g: g["id"]):
-+        by_zone[gateway["zone"]].append(gateway)
-+    ordered: list[dict] = []
-+    zones = sorted(by_zone)
-+    while any(by_zone[z] for z in zones):
+ 
++def _checked_fractions(fractions):
++    try:
++        values = list(fractions)
++    except TypeError as exc:
++        raise ValueError("fractions must be a sequence") from exc
++    if len(values) == 0:
++        raise ValueError("at least one fraction is required")
++    result = []
++    previous = Fraction(0)
++    for raw in values:
++        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
++            raise ValueError("fraction entries must be numeric")
++        exact = Fraction(str(raw))
++        if exact <= 0 or exact > 1:
++            raise ValueError("fraction entries must lie in (0, 1]")
++        if exact <= previous:
++            raise ValueError("fraction entries must increase")
++        result.append(exact)
++        previous = exact
++    if result[-1] != 1:
++        raise ValueError("the last fraction must equal one")
++    return result
++
++
++def _interleave_by_zone(gateways):
++    buckets = defaultdict(deque)
++    for gateway in sorted(gateways, key=lambda row: str(row["id"])):
++        buckets[str(gateway.get("zone", ""))].append(str(gateway["id"]))
++    ordered = []
++    zones = sorted(buckets)
++    while any(buckets[zone] for zone in zones):
 +        for zone in zones:
-+            if by_zone[zone]:
-+                ordered.append(by_zone[zone].popleft())
++            if buckets[zone]:
++                ordered.append(buckets[zone].popleft())
 +    return ordered
 +
 +
- def plan_waves(
-     gateways: list[dict], fractions: tuple[float, ...] = DEFAULT_FRACTIONS
- ) -> dict:
--    """V1 behaviour: one flat wave containing every gateway."""
--    del fractions
--    ids = [g["id"] for g in sorted(gateways, key=lambda g: g["id"])]
-+    """Return cumulative canary waves plus the deferred interlock set."""
-+    if not fractions or any(not 0 < f <= 1 for f in fractions):
-+        raise ValueError("fractions must be in (0, 1]")
-+    if list(fractions) != sorted(fractions) or fractions[-1] != 1.0:
-+        raise ValueError("fractions must ascend to 1.0")
-+    eligible = _interleave(
-+        [g for g in gateways if not g.get("safety_interlock")]
-+    )
-+    deferred = sorted(
-+        g["id"] for g in gateways if g.get("safety_interlock")
-+    )
-+    total = len(eligible)
-+    waves: list[list[str]] = []
-+    quotas: list[int] = []
+ def plan_waves(gateways, fractions=DEFAULT_FRACTIONS):
+-    """Build the rollout wave plan for a gateway fleet."""
+-    ordered = sorted(gateways, key=lambda gateway: str(gateway["id"]))
+-    ids = gateway_ids(ordered)
++    """Plan canary waves with zone balanced membership.
++
++    Eligible gateways are interleaved round robin across zones so an
++    early wave never concentrates in one site. Interlocked gateways
++    are held back entirely, and cumulative quotas use exact rational
++    arithmetic before rounding up.
++    """
++    exact = _checked_fractions(fractions)
++    eligible_rows = [row for row in gateways if not row.get("safety_interlock")]
++    deferred_rows = [row for row in gateways if row.get("safety_interlock")]
++    sequence = _interleave_by_zone(eligible_rows)
++    total = len(sequence)
++    quotas = []
++    for fraction in exact:
++        quotas.append(-(-fraction * total // 1))
++    waves = []
 +    cursor = 0
-+    for fraction in fractions:
-+        quota = math.ceil(fraction * total)
-+        quotas.append(quota)
-+        waves.append([g["id"] for g in eligible[cursor:quota]])
++    for quota in quotas:
++        waves.append(sequence[cursor:quota])
 +        cursor = quota
++    deferred = [
++        str(row["id"])
++        for row in sorted(
++            deferred_rows,
++            key=lambda row: (str(row.get("zone", "")), str(row["id"])),
++        )
++    ]
      return {
 -        "waves": [ids],
 -        "quotas": [len(ids)],
 -        "deferred": [],
 -        "eligible_total": len(ids),
 +        "waves": waves,
-+        "quotas": quotas,
++        "quotas": [int(quota) for quota in quotas],
 +        "deferred": deferred,
 +        "eligible_total": total,
      }
 diff --git a/environment/app/rollback_mgr.py b/environment/app/rollback_mgr.py
-index 89505be..68a9dee 100644
+index a5dfcee..4795f75 100644
 --- a/environment/app/rollback_mgr.py
 +++ b/environment/app/rollback_mgr.py
-@@ -1,52 +1,92 @@
--"""V1 slot-switch registry (starting point).
-+"""Atomic A/B rollback manager (alternative implementation).
- 
--Accepts any state move and issues a fresh command per call. The
--evolution task adds the FSM, idempotency, and atomic slot effects.
-+Distinct strategy from the reference: commands are dataclass records
-+guarded by per-gateway locks plus a registry lock, and the FSM is an
-+explicit ordered state list with terminal-state checks.
- """
+@@ -7,8 +7,15 @@ registry tracks the active slot per gateway alongside issued commands.
  
  from __future__ import annotations
  
-+from dataclasses import asdict, dataclass
++import itertools
 +import threading
 +
  STATES = ("PENDING", "FLASHING", "VERIFIED", "ROLLED_BACK")
-+_ALLOWED = {
-+    ("PENDING", "FLASHING"),
-+    ("FLASHING", "VERIFIED"),
-+    ("FLASHING", "ROLLED_BACK"),
-+}
+ TERMINAL_STATES = ("VERIFIED", "ROLLED_BACK")
++LEGAL_MOVES = frozenset(
++    {("PENDING", "FLASHING"), ("FLASHING", "VERIFIED"),
++     ("FLASHING", "ROLLED_BACK")}
++)
+ SLOTS = ("A", "B")
  
  
- class InvalidTransition(Exception):
-     """Raised when a slot-switch command attempts an illegal FSM move."""
+@@ -27,80 +34,117 @@ def is_terminal(state):
  
  
-+@dataclass
-+class _Command:
-+    command_id: str
-+    gateway_id: str
-+    state: str
-+    origin_slot: str
-+    target_slot: str
-+    idempotency_key: str
-+
-+
  class RollbackManager:
--    """V1 registry without FSM or idempotency guarantees."""
-+    """Dataclass-backed idempotent A/B slot-switch registry."""
+-    """Registry of slot switch commands for a gateway fleet."""
++    """Slot command registry with per command transition history.
++
++    Commands are stored with an append only history of states. The
++    idempotency index keys on (key, gateway) and every public method
++    serialises through one reentrant lock, so concurrent updates from
++    sixteen workers stay consistent.
++    """
  
-     def __init__(self, gateways: list[dict]) -> None:
-+        self._registry_lock = threading.Lock()
-+        self._gateway_locks = {g["id"]: threading.Lock() for g in gateways}
-         self._slots = {g["id"]: g.get("active_slot", "A") for g in gateways}
--        self._commands: dict[str, dict] = {}
-+        self._commands: dict[str, _Command] = {}
-+        self._by_key: dict[tuple[str, str], str] = {}
-         self._sequence = 0
+     def __init__(self, gateways):
+-        self._slots = {
+-            str(gateway["id"]): gateway.get("active_slot", "A")
+-            for gateway in gateways
++        self._slots = {}
++        for gateway in gateways:
++            self._slots[str(gateway["id"])] = gateway.get("active_slot", "A")
++        self._records = {}
++        self._index = {}
++        self._counter = itertools.count(1)
++        self._lock = threading.RLock()
++
++    def _public(self, record):
++        return {
++            "command_id": record["command_id"],
++            "gateway_id": record["gateway_id"],
++            "state": record["history"][-1],
++            "origin_slot": record["origin_slot"],
++            "target_slot": record["target_slot"],
++            "idempotency_key": record["idempotency_key"],
+         }
+-        self._commands = {}
+-        self._sequence = 0
  
-     def active_slot(self, gateway_id: str) -> str:
+     def active_slot(self, gateway_id):
+         """Currently active firmware slot for a gateway."""
 -        return self._slots[gateway_id]
-+        with self._gateway_locks[gateway_id]:
++        with self._lock:
 +            return self._slots[gateway_id]
  
-     def begin(self, gateway_id: str, idempotency_key: str) -> dict:
+     def slot_map(self):
+         """Snapshot of active slots keyed by gateway identifier."""
+-        return dict(sorted(self._slots.items()))
++        with self._lock:
++            return {gid: self._slots[gid] for gid in sorted(self._slots)}
+ 
+     def begin(self, gateway_id, idempotency_key):
+-        """Open a slot switch command for a gateway."""
 -        if gateway_id not in self._slots:
 -            raise KeyError(gateway_id)
 -        self._sequence += 1
 -        origin = self._slots[gateway_id]
 -        command = {
--            "command_id": f"cmd-{self._sequence:04d}",
+-            "command_id": "cmd-%04d" % self._sequence,
 -            "gateway_id": gateway_id,
 -            "state": "PENDING",
 -            "origin_slot": origin,
--            "target_slot": "B" if origin == "A" else "A",
+-            "target_slot": other_slot(origin),
 -            "idempotency_key": idempotency_key,
 -        }
 -        self._commands[command["command_id"]] = command
 -        return dict(command)
-+        with self._registry_lock:
-+            existing = self._by_key.get((gateway_id, idempotency_key))
-+            if existing is not None:
-+                return asdict(self._commands[existing])
++        """Open a command, returning the existing one for a repeat key."""
++        with self._lock:
 +            if gateway_id not in self._slots:
 +                raise KeyError(gateway_id)
-+            self._sequence += 1
++            index_key = (idempotency_key, gateway_id)
++            if index_key in self._index:
++                return self._public(self._records[self._index[index_key]])
 +            origin = self._slots[gateway_id]
-+            command = _Command(
-+                command_id=f"cmd-{self._sequence:04d}",
-+                gateway_id=gateway_id,
-+                state="PENDING",
-+                origin_slot=origin,
-+                target_slot="B" if origin == "A" else "A",
-+                idempotency_key=idempotency_key,
-+            )
-+            self._commands[command.command_id] = command
-+            self._by_key[(gateway_id, idempotency_key)] = command.command_id
-+            return asdict(command)
++            record = {
++                "command_id": "cmd-%04d" % next(self._counter),
++                "gateway_id": gateway_id,
++                "history": ["PENDING"],
++                "origin_slot": origin,
++                "target_slot": other_slot(origin),
++                "idempotency_key": idempotency_key,
++            }
++            self._records[record["command_id"]] = record
++            self._index[index_key] = record["command_id"]
++            return self._public(record)
  
-     def transition(self, command_id: str, to_state: str) -> dict:
+     def transition(self, command_id, to_state):
+-        """Move a command to a new state and return its record."""
 -        command = self._commands[command_id]
 -        command["state"] = to_state
 -        return dict(command)
-+        with self._registry_lock:
-+            command = self._commands[command_id]
-+            if (command.state, to_state) not in _ALLOWED:
++        """Apply a legal FSM move and its slot effect atomically."""
++        with self._lock:
++            record = self._records[command_id]
++            current = record["history"][-1]
++            if (current, to_state) not in LEGAL_MOVES:
 +                raise InvalidTransition(
-+                    f"{command.state} -> {to_state} is not allowed"
++                    "illegal move %s -> %s" % (current, to_state)
 +                )
-+            with self._gateway_locks[command.gateway_id]:
-+                command.state = to_state
-+                if to_state == "VERIFIED":
-+                    self._slots[command.gateway_id] = command.target_slot
-+                elif to_state == "ROLLED_BACK":
-+                    self._slots[command.gateway_id] = command.origin_slot
-+            return asdict(command)
++            record["history"].append(to_state)
++            if to_state == "VERIFIED":
++                self._slots[record["gateway_id"]] = record["target_slot"]
++            elif to_state == "ROLLED_BACK":
++                self._slots[record["gateway_id"]] = record["origin_slot"]
++            return self._public(record)
  
-     def command(self, command_id: str) -> dict:
+     def command(self, command_id):
+         """One command record by identifier."""
 -        return dict(self._commands[command_id])
-+        with self._registry_lock:
-+            return asdict(self._commands[command_id])
++        with self._lock:
++            return self._public(self._records[command_id])
  
-     def commands(self) -> list[dict]:
--        return [dict(c) for c in self._commands.values()]
-+        with self._registry_lock:
-+            return [asdict(c) for c in self._commands.values()]
+     def commands(self):
+         """All command records in issue order."""
+-        return [dict(command) for command in self._commands.values()]
++        with self._lock:
++            return [self._public(record) for record in self._records.values()]
+ 
+     def commands_for(self, gateway_id):
+         """Command records issued for one gateway."""
+-        return [
+-            dict(command)
+-            for command in self._commands.values()
+-            if command["gateway_id"] == gateway_id
+-        ]
++        with self._lock:
++            return [
++                self._public(record)
++                for record in self._records.values()
++                if record["gateway_id"] == gateway_id
++            ]
+ 
+     def state_counts(self):
+         """Command counts per lifecycle state."""
+-        counts = {state: 0 for state in STATES}
+-        for command in self._commands.values():
+-            if command["state"] in counts:
+-                counts[command["state"]] += 1
+-        return counts
++        with self._lock:
++            counts = {state: 0 for state in STATES}
++            for record in self._records.values():
++                counts[record["history"][-1]] += 1
++            return counts
+ 
+     def summary(self):
+         """Registry snapshot for diagnostics and reports."""
+-        slots = {"A": 0, "B": 0}
+-        for slot in self._slots.values():
+-            if slot in slots:
+-                slots[slot] += 1
+-        return {
+-            "gateways": len(self._slots),
+-            "commands": len(self._commands),
+-            "states": self.state_counts(),
+-            "active_slots": slots,
+-        }
++        with self._lock:
++            slots = {"A": 0, "B": 0}
++            for slot in self._slots.values():
++                if slot in slots:
++                    slots[slot] += 1
++            return {
++                "gateways": len(self._slots),
++                "commands": len(self._records),
++                "states": self.state_counts(),
++                "active_slots": slots,
++            }

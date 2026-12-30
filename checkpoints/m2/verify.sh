@@ -1,12 +1,15 @@
-#!/usr/bin/env bash
-set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-cp -r "$ROOT/environment" "$ROOT/tests" "$ROOT/solution" "$ROOT/checkpoints" "$TMP/"
-cd "$TMP"
-git init -q
-if [ -s "checkpoints/m2/m2.patch" ]; then
-  git apply "checkpoints/m2/m2.patch"
+#!/bin/sh
+export PYTHONDONTWRITEBYTECODE=1
+unset REQUIRE_LIVE_INFRA PGHOST REDIS_HOST API_BASE_URL
+TARGET=${1:-$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)}
+cd "$TARGET" || exit 1
+tmp=$(mktemp)
+tmpdir=$(mktemp -d)
+trap 'rm -f "$tmp"; rm -rf "$tmpdir"' EXIT INT TERM
+if python3 -B -m unittest tests.test_outputs.PlannerTests tests.test_outputs.ApiTests.test_seed_reproducible >"$tmp" 2>&1; then
+  tail -n 5 "$tmp"
+else
+  cat "$tmp"
+  exit 1
 fi
-python3 -m unittest tests.test_outputs.PlannerTests
+echo '{"milestone_id": "M2", "checkpoint": "checkpoints/m2", "status": "pass"}'
