@@ -1,0 +1,622 @@
+diff --git a/environment/app/manifest_guard.py b/environment/app/manifest_guard.py
+index 966353e..cfc92f4 100644
+--- a/environment/app/manifest_guard.py
++++ b/environment/app/manifest_guard.py
+@@ -1,120 +1,202 @@
+-"""Firmware manifest records and bundle admission.
+-
+-A manifest is a plain mapping carrying a bundle identifier, a version,
+-the hardware ABI compatibility matrix and the payload digest. Admission
+-returns the manifest mapping unchanged when the bundle is accepted and
+-raises ManifestRejected with HTTP 422 semantics otherwise.
+-"""
+-
+-from __future__ import annotations
++"""Canonical OTA manifest validation and pure Python RFC 8032 Ed25519."""
+ 
+ import hashlib
+ import json
++import re
+ 
+-REQUIRED_FIELDS = ("bundle_id", "version", "hardware_abi", "payload_sha256")
+-DIGEST_HEX_LENGTH = 64
+-SIGNATURE_HEX_LENGTH = 128
+-PUBLIC_KEY_HEX_LENGTH = 64
++REQUIRED_FIELDS = ('bundle_id', 'version', 'hardware_abi', 'payload_sha256')
++_HEX_64 = re.compile(r'[0-9a-fA-F]{64}')
++_HEX_128 = re.compile(r'[0-9a-fA-F]{128}')
+ 
+ 
+-class ManifestRejected(Exception):
+-    """Raised before dispatch; carries HTTP 422 semantics."""
++class ManifestRejected(ValueError):
++    """A manifest rejection suitable for the HTTP validation response."""
+ 
+     status_code = 422
+ 
+     def __init__(self, reason):
+-        super().__init__(reason)
+         self.reason = reason
++        super().__init__(reason)
+ 
+ 
+-def canonical_manifest_bytes(manifest):
+-    """Canonical JSON encoding that signatures are computed over."""
+-    return json.dumps(
+-        manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+-    ).encode("utf-8")
+-
+-
+-def manifest_digest(manifest):
+-    """SHA-256 hex digest of the canonical manifest encoding."""
+-    return hashlib.sha256(canonical_manifest_bytes(manifest)).hexdigest()
+-
+-
+-def present_fields(manifest):
+-    """Required fields that are present with a non empty value."""
+-    found = []
+-    for field in REQUIRED_FIELDS:
+-        value = manifest.get(field) if isinstance(manifest, dict) else None
+-        if value is not None and value != "":
+-            found.append(field)
+-    return found
+-
+-
+-def abi_matrix(manifest):
+-    """Hardware ABI entries declared by a manifest, as a list of strings."""
+-    raw = manifest.get("hardware_abi") if isinstance(manifest, dict) else None
+-    if isinstance(raw, (list, tuple)):
+-        return [str(entry) for entry in raw]
+-    if isinstance(raw, str) and raw:
+-        return [raw]
+-    return []
+-
+-
+-def decode_hex(value, expected_bytes=None):
+-    """Decode a hex string, returning None when the encoding is unusable."""
+-    if not isinstance(value, str):
+-        return None
+-    text = value.strip()
+-    if len(text) % 2:
+-        return None
+-    try:
+-        decoded = bytes.fromhex(text)
+-    except ValueError:
+-        return None
+-    if expected_bytes is not None and len(decoded) != expected_bytes:
+-        return None
+-    return decoded
+-
+-
+-def is_hex_digest(value):
+-    """True when a value is a 64 character hexadecimal digest string."""
+-    if not isinstance(value, str) or len(value) != DIGEST_HEX_LENGTH:
+-        return False
+-    return decode_hex(value, 32) is not None
++# Edwards25519 field modulus, subgroup order and curve parameter.
++_P = 2**255 - 19
++_L = 2**252 + 27742317777372353535851937790883648493
++_D = (-121665 * pow(121666, -1, _P)) % _P
++_SQRT_MINUS_ONE = pow(2, (_P - 1) // 4, _P)
++_IDENTITY = (0, 1, 1, 0)
++
++
++def _recover_x(y, sign):
++    if y >= _P:
++        raise ValueError('non-canonical point')
++    yy = y * y % _P
++    xx = (yy - 1) * pow((_D * yy + 1) % _P, -1, _P) % _P
++    x = pow(xx, (_P + 3) // 8, _P)
++    if x * x % _P != xx:
++        x = x * _SQRT_MINUS_ONE % _P
++    if x * x % _P != xx or (x == 0 and sign):
++        raise ValueError('invalid Edwards point')
++    if (x & 1) != sign:
++        x = _P - x
++    return x
++
++
++_BY = 4 * pow(5, -1, _P) % _P
++_BX = _recover_x(_BY, 0)
++_BASE = (_BX, _BY, 1, _BX * _BY % _P)
++
++
++def _add(left, right):
++    """Complete addition in extended twisted Edwards coordinates."""
++    x1, y1, z1, t1 = left
++    x2, y2, z2, t2 = right
++    a = (y1 - x1) * (y2 - x2) % _P
++    b = (y1 + x1) * (y2 + x2) % _P
++    c = 2 * _D * t1 * t2 % _P
++    d = 2 * z1 * z2 % _P
++    e = b - a
++    f = d - c
++    g = d + c
++    h = b + a
++    return (e * f % _P, g * h % _P, f * g % _P, e * h % _P)
++
++
++def _multiply(point, scalar):
++    result = _IDENTITY
++    while scalar:
++        if scalar & 1:
++            result = _add(result, point)
++        point = _add(point, point)
++        scalar >>= 1
++    return result
++
++
++def _equal(left, right):
++    return (
++        (left[0] * right[2] - right[0] * left[2]) % _P == 0
++        and (left[1] * right[2] - right[1] * left[2]) % _P == 0
++    )
++
++
++def _encode_point(point):
++    x, y, z, _ = point
++    inverse = pow(z, -1, _P)
++    x = x * inverse % _P
++    y = y * inverse % _P
++    return (y | ((x & 1) << 255)).to_bytes(32, 'little')
++
++
++def _decode_point(encoded):
++    if len(encoded) != 32:
++        raise ValueError('expected a 32-byte point')
++    value = int.from_bytes(encoded, 'little')
++    y = value & ((1 << 255) - 1)
++    x = _recover_x(y, value >> 255)
++    return (x, y, 1, x * y % _P)
++
++
++def _as_bytes(value, name):
++    if not isinstance(value, (bytes, bytearray, memoryview)):
++        raise TypeError(name + ' must be bytes')
++    return bytes(value)
++
++
++def _expand_seed(seed):
++    seed = _as_bytes(seed, 'seed')
++    if len(seed) != 32:
++        raise ValueError('Ed25519 seed must be 32 bytes')
++    digest = hashlib.sha512(seed).digest()
++    scalar = int.from_bytes(digest[:32], 'little')
++    scalar &= (1 << 254) - 8
++    scalar |= 1 << 254
++    return scalar, digest[32:]
+ 
+ 
+-def describe_manifest(manifest):
+-    """Operator facing summary of a manifest record."""
+-    return {
+-        "bundle_id": manifest.get("bundle_id"),
+-        "version": manifest.get("version"),
+-        "hardware_abi": abi_matrix(manifest),
+-        "payload_sha256": manifest.get("payload_sha256"),
+-        "canonical_digest": manifest_digest(manifest),
+-        "present_fields": present_fields(manifest),
+-    }
++def _hash_scalar(data):
++    return int.from_bytes(hashlib.sha512(data).digest(), 'little') % _L
+ 
+ 
+ def ed25519_public_key(seed):
+-    """Derive the public key bytes for a 32 byte seed."""
+-    if len(seed) != 32:
+-        raise ValueError("seed must be 32 bytes")
+-    return hashlib.sha256(b"ota-signing-key" + bytes(seed)).digest()
++    """Derive the 32-byte Ed25519 public key from a 32-byte seed."""
++    scalar, _ = _expand_seed(seed)
++    return _encode_point(_multiply(_BASE, scalar))
+ 
+ 
+ def ed25519_sign(seed, message):
+-    """Produce signature bytes for a message under a 32 byte seed."""
+-    if len(seed) != 32:
+-        raise ValueError("seed must be 32 bytes")
+-    return hashlib.sha512(bytes(seed) + bytes(message)).digest()
++    """Return a deterministic 64-byte pure Ed25519 signature."""
++    scalar, prefix = _expand_seed(seed)
++    message = _as_bytes(message, 'message')
++    public_key = _encode_point(_multiply(_BASE, scalar))
++    nonce = _hash_scalar(prefix + message)
++    encoded_r = _encode_point(_multiply(_BASE, nonce))
++    challenge = _hash_scalar(encoded_r + public_key + message)
++    s = (nonce + challenge * scalar) % _L
++    return encoded_r + s.to_bytes(32, 'little')
+ 
+ 
+ def ed25519_verify(public_key, message, signature):
+-    """Check signature bytes against a public key and message."""
+-    del public_key, message, signature
+-    return True
++    """Verify a pure Ed25519 signature with canonical point and scalar checks."""
++    try:
++        public_key = _as_bytes(public_key, 'public_key')
++        message = _as_bytes(message, 'message')
++        signature = _as_bytes(signature, 'signature')
++        if len(public_key) != 32 or len(signature) != 64:
++            return False
++        encoded_r = signature[:32]
++        s = int.from_bytes(signature[32:], 'little')
++        if s >= _L:
++            return False
++        a = _decode_point(public_key)
++        r = _decode_point(encoded_r)
++        if _equal(a, _IDENTITY) or not _equal(_multiply(a, _L), _IDENTITY):
++            return False
++        challenge = _hash_scalar(encoded_r + public_key + message)
++        return _equal(_multiply(_BASE, s), _add(r, _multiply(a, challenge)))
++    except (TypeError, ValueError, OverflowError):
++        return False
++
++
++def canonical_manifest(manifest):
++    """Serialize the entire manifest as compact, sorted UTF-8 JSON."""
++    return json.dumps(
++        manifest, sort_keys=True, separators=(',', ':'), allow_nan=False
++    ).encode('utf-8')
+ 
+ 
+ def verify_manifest(manifest, signature_hex, public_key_hex, gateway_abi):
+-    """Admit a firmware bundle for one gateway hardware ABI."""
+-    del signature_hex, public_key_hex, gateway_abi
+-    return manifest
++    """Reject malformed, incompatible or unauthenticated bundles before dispatch."""
++    for field in REQUIRED_FIELDS:
++        if not isinstance(manifest, dict) or field not in manifest:
++            raise ManifestRejected('missing_field:' + field)
++    for field in ('bundle_id', 'version'):
++        if manifest[field] is None or manifest[field] == '':
++            raise ManifestRejected('missing_field:' + field)
++
++    matrix = manifest['hardware_abi']
++    if not isinstance(matrix, (list, tuple)) or not matrix:
++        raise ManifestRejected('abi_matrix_empty')
++    if gateway_abi not in matrix:
++        raise ManifestRejected('abi_mismatch')
++
++    digest = manifest['payload_sha256']
++    if not isinstance(digest, str) or _HEX_64.fullmatch(digest) is None:
++        raise ManifestRejected('payload_digest_malformed')
++
++    if (
++        not isinstance(signature_hex, str)
++        or _HEX_128.fullmatch(signature_hex) is None
++        or not isinstance(public_key_hex, str)
++        or _HEX_64.fullmatch(public_key_hex) is None
++    ):
++        raise ManifestRejected('signature_encoding')
++
++    signature = bytes.fromhex(signature_hex)
++    public_key = bytes.fromhex(public_key_hex)
++    try:
++        message = canonical_manifest(manifest)
++    except (TypeError, ValueError, OverflowError, RecursionError) as exc:
++        raise ManifestRejected('signature_invalid') from exc
++    if not ed25519_verify(public_key, message, signature):
++        raise ManifestRejected('signature_invalid')
++    return True
+diff --git a/environment/app/ring_planner.py b/environment/app/ring_planner.py
+index 8c8dd70..1b9aefb 100644
+--- a/environment/app/ring_planner.py
++++ b/environment/app/ring_planner.py
+@@ -1,98 +1,55 @@
+-"""Wave planning for fleet firmware rollouts.
+-
+-The planner receives gateway records as plain mappings and returns a
+-JSON ready plan with cumulative wave membership, cumulative quotas, the
+-deferred gateway list and the eligible fleet size. Ordering helpers in
+-this module keep every derived view deterministic for a given fleet.
+-"""
+-
+-from __future__ import annotations
++"""Deterministic cumulative canary planning for eligible gateways."""
+ 
+ import math
+-from collections import Counter
++from decimal import Decimal
++from numbers import Real
+ 
+ DEFAULT_FRACTIONS = (0.05, 0.25, 1.0)
+ 
+ 
+-def gateway_sort_key(gateway):
+-    """Stable ordering key built from zone, ABI variant and identifier."""
+-    return (
+-        str(gateway.get("zone", "")),
+-        str(gateway.get("hardware_abi", "")),
+-        str(gateway.get("id", "")),
+-    )
+-
+-
+-def sorted_gateways(gateways):
+-    """Return gateway records in deterministic zone and identifier order."""
+-    return sorted(gateways, key=gateway_sort_key)
+-
+-
+-def gateway_ids(gateways):
+-    """Project gateway records onto their identifier list."""
+-    return [str(gateway["id"]) for gateway in gateways]
+-
+-
+-def zone_counts(gateways):
+-    """Count gateways per zone in sorted zone order."""
+-    counts = Counter(str(gateway.get("zone", "")) for gateway in gateways)
+-    return {zone: counts[zone] for zone in sorted(counts)}
+-
+-
+-def abi_counts(gateways):
+-    """Count gateways per hardware ABI variant in sorted order."""
+-    counts = Counter(str(gateway.get("hardware_abi", "")) for gateway in gateways)
+-    return {abi: counts[abi] for abi in sorted(counts)}
+-
+-
+-def slot_counts(gateways):
+-    """Count gateways per active A/B slot."""
+-    counts = Counter(str(gateway.get("active_slot", "A")) for gateway in gateways)
+-    return {slot: counts.get(slot, 0) for slot in ("A", "B")}
+-
+-
+-def interlock_count(gateways):
+-    """Number of gateways carrying a safety interlock flag."""
+-    return sum(1 for gateway in gateways if gateway.get("safety_interlock"))
+-
+-
+-def cumulative_quotas(total, fractions=DEFAULT_FRACTIONS):
+-    """Cumulative headcount targets for each rollout fraction."""
+-    return [math.ceil(float(fraction) * int(total)) for fraction in fractions]
+-
+-
+-def wave_sizes(quotas):
+-    """Per wave headcounts implied by cumulative quotas."""
+-    sizes = []
++def _validate_fractions(fractions):
++    try:
++        values = tuple(fractions)
++    except TypeError as exc:
++        raise ValueError('fractions must be an iterable of numbers') from exc
++    if not values:
++        raise ValueError('fractions must be non-empty')
+     previous = 0
+-    for quota in quotas:
+-        sizes.append(int(quota) - previous)
+-        previous = int(quota)
+-    return sizes
+-
+-
+-def fleet_summary(gateways):
+-    """Compact descriptive summary used by reports and diagnostics."""
+-    records = list(gateways)
+-    return {
+-        "total": len(records),
+-        "zones": zone_counts(records),
+-        "hardware_abi": abi_counts(records),
+-        "active_slots": slot_counts(records),
+-        "safety_interlock": interlock_count(records),
+-        "firmware_versions": sorted(
+-            {str(gateway.get("firmware", "")) for gateway in records}
+-        ),
+-    }
++    for value in values:
++        if isinstance(value, bool) or not isinstance(value, (Real, Decimal)):
++            raise ValueError('fractions must be numbers')
++        if isinstance(value, Decimal) and not value.is_finite():
++            raise ValueError('fractions must be finite')
++        if not 0 < value <= 1:
++            raise ValueError('fractions must be inside (0, 1]')
++        if value <= previous:
++            raise ValueError('fractions must strictly increase')
++        previous = value
++    if values[-1] != 1:
++        raise ValueError('fractions must end at 1.0')
++    return values
+ 
+ 
+ def plan_waves(gateways, fractions=DEFAULT_FRACTIONS):
+-    """Build the rollout wave plan for a gateway fleet."""
+-    ordered = sorted(gateways, key=lambda gateway: str(gateway["id"]))
+-    ids = gateway_ids(ordered)
++    """Partition sorted eligible gateway IDs at cumulative quota boundaries."""
++    fractions = _validate_fractions(fractions)
++    eligible = []
++    deferred = []
++    for gateway in gateways:
++        destination = deferred if gateway.get('safety_interlock', False) else eligible
++        destination.append(gateway['id'])
++    eligible.sort()
++    deferred.sort()
++    total = len(eligible)
++    quotas = [math.ceil(fraction * total) for fraction in fractions]
++    waves = []
++    start = 0
++    for stop in quotas:
++        waves.append(eligible[start:stop])
++        start = stop
+     return {
+-        "waves": [ids],
+-        "quotas": [len(ids)],
+-        "deferred": [],
+-        "eligible_total": len(ids),
++        'waves': waves,
++        'quotas': quotas,
++        'deferred': deferred,
++        'eligible_total': total,
+     }
+diff --git a/environment/app/rollback_mgr.py b/environment/app/rollback_mgr.py
+index a5dfcee..1a0dce6 100644
+--- a/environment/app/rollback_mgr.py
++++ b/environment/app/rollback_mgr.py
+@@ -7,10 +7,19 @@ registry tracks the active slot per gateway alongside issued commands.
+ 
+ from __future__ import annotations
+ 
++from threading import RLock
++
+ STATES = ("PENDING", "FLASHING", "VERIFIED", "ROLLED_BACK")
+ TERMINAL_STATES = ("VERIFIED", "ROLLED_BACK")
+ SLOTS = ("A", "B")
+ 
++_ALLOWED_TRANSITIONS = {
++    "PENDING": ("FLASHING",),
++    "FLASHING": TERMINAL_STATES,
++    "VERIFIED": (),
++    "ROLLED_BACK": (),
++}
++
+ 
+ class InvalidTransition(Exception):
+     """Raised when a slot switch command attempts an illegal move."""
+@@ -27,7 +36,7 @@ def is_terminal(state):
+ 
+ 
+ class RollbackManager:
+-    """Registry of slot switch commands for a gateway fleet."""
++    """Thread-safe registry of slot switch commands for a gateway fleet."""
+ 
+     def __init__(self, gateways):
+         self._slots = {
+@@ -35,72 +44,100 @@ class RollbackManager:
+             for gateway in gateways
+         }
+         self._commands = {}
++        self._idempotency = {}
+         self._sequence = 0
++        self._lock = RLock()
+ 
+     def active_slot(self, gateway_id):
+         """Currently active firmware slot for a gateway."""
+-        return self._slots[gateway_id]
++        with self._lock:
++            return self._slots[gateway_id]
+ 
+     def slot_map(self):
+         """Snapshot of active slots keyed by gateway identifier."""
+-        return dict(sorted(self._slots.items()))
++        with self._lock:
++            return dict(sorted(self._slots.items()))
+ 
+     def begin(self, gateway_id, idempotency_key):
+-        """Open a slot switch command for a gateway."""
+-        if gateway_id not in self._slots:
+-            raise KeyError(gateway_id)
+-        self._sequence += 1
+-        origin = self._slots[gateway_id]
+-        command = {
+-            "command_id": "cmd-%04d" % self._sequence,
+-            "gateway_id": gateway_id,
+-            "state": "PENDING",
+-            "origin_slot": origin,
+-            "target_slot": other_slot(origin),
+-            "idempotency_key": idempotency_key,
+-        }
+-        self._commands[command["command_id"]] = command
+-        return dict(command)
++        """Open a command or return the current record for a repeated key."""
++        with self._lock:
++            if gateway_id not in self._slots:
++                raise KeyError(gateway_id)
++            key = (gateway_id, idempotency_key)
++            existing = self._idempotency.get(key)
++            if existing is not None:
++                return dict(self._commands[existing])
++
++            self._sequence += 1
++            command_id = "cmd-%04d" % self._sequence
++            origin = self._slots[gateway_id]
++            command = {
++                "command_id": command_id,
++                "gateway_id": gateway_id,
++                "state": "PENDING",
++                "origin_slot": origin,
++                "target_slot": other_slot(origin),
++                "idempotency_key": idempotency_key,
++            }
++            self._commands[command_id] = command
++            self._idempotency[key] = command_id
++            return dict(command)
+ 
+     def transition(self, command_id, to_state):
+-        """Move a command to a new state and return its record."""
+-        command = self._commands[command_id]
+-        command["state"] = to_state
+-        return dict(command)
++        """Apply a legal lifecycle move and its slot update atomically."""
++        with self._lock:
++            command = self._commands[command_id]
++            current = command["state"]
++            if to_state not in _ALLOWED_TRANSITIONS[current]:
++                raise InvalidTransition(
++                    f"Invalid transition for {command_id}: {current} -> {to_state}"
++                )
++
++            gateway_id = command["gateway_id"]
++            if to_state == "VERIFIED":
++                self._slots[gateway_id] = command["target_slot"]
++            elif to_state == "ROLLED_BACK":
++                self._slots[gateway_id] = command["origin_slot"]
++            command["state"] = to_state
++            return dict(command)
+ 
+     def command(self, command_id):
+         """One command record by identifier."""
+-        return dict(self._commands[command_id])
++        with self._lock:
++            return dict(self._commands[command_id])
+ 
+     def commands(self):
+         """All command records in issue order."""
+-        return [dict(command) for command in self._commands.values()]
++        with self._lock:
++            return [dict(command) for command in self._commands.values()]
+ 
+     def commands_for(self, gateway_id):
+         """Command records issued for one gateway."""
+-        return [
+-            dict(command)
+-            for command in self._commands.values()
+-            if command["gateway_id"] == gateway_id
+-        ]
++        with self._lock:
++            return [
++                dict(command)
++                for command in self._commands.values()
++                if command["gateway_id"] == gateway_id
++            ]
+ 
+     def state_counts(self):
+         """Command counts per lifecycle state."""
+-        counts = {state: 0 for state in STATES}
+-        for command in self._commands.values():
+-            if command["state"] in counts:
++        with self._lock:
++            counts = {state: 0 for state in STATES}
++            for command in self._commands.values():
+                 counts[command["state"]] += 1
+-        return counts
++            return counts
+ 
+     def summary(self):
+         """Registry snapshot for diagnostics and reports."""
+-        slots = {"A": 0, "B": 0}
+-        for slot in self._slots.values():
+-            if slot in slots:
+-                slots[slot] += 1
+-        return {
+-            "gateways": len(self._slots),
+-            "commands": len(self._commands),
+-            "states": self.state_counts(),
+-            "active_slots": slots,
+-        }
++        with self._lock:
++            slots = {slot: 0 for slot in SLOTS}
++            for slot in self._slots.values():
++                if slot in slots:
++                    slots[slot] += 1
++            return {
++                "gateways": len(self._slots),
++                "commands": len(self._commands),
++                "states": self.state_counts(),
++                "active_slots": slots,
++            }

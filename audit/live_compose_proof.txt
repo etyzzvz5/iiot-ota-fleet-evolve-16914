@@ -1,0 +1,58 @@
+# Live Docker Verification Proof (#16914 V3.0.0)
+
+- Static AST Reachability: {'pkg': 'app', 'entries': ['api', 'main'], 'total_modules': 27, 'reachable_count': 27, 'orphans': []}
+- Exact Duplicate Code/SQL Files: 0
+- Compose Services: ['db', 'cache', 'api', 'solve', 'verify'] (valid=True, drivers_match=True)
+- Patch Divergence (`reference.patch` vs `alt_impl.patch`): SequenceMatcher = 0.196
+- Solve Container Isolation: True
+
+## NOP (Untouched Starter)
+- runner: live_docker_compose
+- verify_rc: 1
+- tail:
+============
+FAIL: test_watchdog_spike_halts_at_limit (test_outputs.WatcherTests.test_watchdog_spike_halts_at_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_outputs.py", line 255, in test_watchdog_spike_halts_at_limit
+    self.assertTrue(watcher.halted)
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 86 tests in 8.250s
+
+FAILED (failures=31)
+
+## Oracle Reference Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- live_pg_proof:
+9
+651
+- live_redis_proof:
+58
+total_commands_processed:1942
+keyspace_hits:67
+keyspace_misses:1
+- tail:
+ort_disabled_without_env (test_runtime.TestRuntimeDiagnostics.test_dependency_stores_report_disabled_without_env) ... ok
+test_diagnostics_cover_every_module_without_live_infra (test_runtime.TestRuntimeDiagnostics.test_diagnostics_cover_every_module_without_live_infra) ... ok
+test_runtime_trace_reaches_every_module (test_runtime.TestRuntimeDiagnostics.test_runtime_trace_reaches_every_module) ... ok
+
+----------------------------------------------------------------------
+Ran 86 tests in 11.690s
+
+OK
+
+## Alternative Independent Solution
+- runner: live_docker_compose
+- verify_rc: 0
+- tail:
+ort_disabled_without_env (test_runtime.TestRuntimeDiagnostics.test_dependency_stores_report_disabled_without_env) ... ok
+test_diagnostics_cover_every_module_without_live_infra (test_runtime.TestRuntimeDiagnostics.test_diagnostics_cover_every_module_without_live_infra) ... ok
+test_runtime_trace_reaches_every_module (test_runtime.TestRuntimeDiagnostics.test_runtime_trace_reaches_every_module) ... ok
+
+----------------------------------------------------------------------
+Ran 86 tests in 27.401s
+
+OK
